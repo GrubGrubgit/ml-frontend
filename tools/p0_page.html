@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>ML-P0-BOOTING</title>
+<canvas id="cv" width="640" height="448"></canvas><div id="info">booting...</div>
+<script>
+(async () => {
+  const info = document.getElementById("info");
+  try {
+    const res = await Promise.all([fetch("/build/ml_spike.wasm"), fetch("/testrom.md")]);
+    const wasm = await res[0].arrayBuffer();
+    const rom = new Uint8Array(await res[1].arrayBuffer());
+    const inst = (await WebAssembly.instantiate(wasm, {
+      env: { ml_exit() { const e = new Error("ml_exit"); e.mlExit = true; throw e; } },
+    })).instance;
+    const e = inst.exports;
+    new Uint8Array(e.memory.buffer).set(rom, e.ml_mem_ptr());
+    try { e.ml_boot(40); } catch (err) { if (!err || !err.mlExit) throw err; }
+    e.ml_present();
+    e.ml_audio_fill();
+    const fb = new Uint8ClampedArray(e.memory.buffer, e.ml_fb_ptr(), 320 * 224 * 4);
+    const off = document.createElement("canvas");
+    off.width = 320; off.height = 224;
+    off.getContext("2d").putImageData(new ImageData(fb.slice(), 320, 224), 0, 0);
+    const cv = document.getElementById("cv");
+    const cx = cv.getContext("2d");
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(off, 0, 0, 640, 448);
+    let astate = "na";
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ac = new AC();
+      const n = e.ml_audio_n();
+      const buf = ac.createBuffer(1, n, e.ml_audio_rate());
+      buf.getChannelData(0).set(new Int16Array(e.memory.buffer, e.ml_audio_ptr(), n));
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      src.connect(ac.destination);
+      src.start();
+      astate = ac.state;
+    } catch (err) { astate = "err:" + err; }
+    const h = e.ml_hash().toString(16);
+    info.textContent = "fb=320x224 audio=" + astate + " hash=" + h;
+    document.title = "ML-P0-READY " + h;
+  } catch (err) {
+    info.textContent = "FAIL " + err;
+    document.title = "ML-P0-FAIL " + err;
+  }
+})();
+</script>
