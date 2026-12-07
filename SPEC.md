@@ -1,4 +1,4 @@
-# SPEC — Mutant League frontend (PROPOSED 2026-12-07, awaiting owner approval)
+# SPEC — Mutant League frontend (DECIDED 2026-12-07 per owner answers; P0 builds on explicit go-ahead)
 
 ## 1. Goal
 Play the statically recompiled Mutant League Hockey engine (mlh-recomp mega.c +
@@ -51,10 +51,16 @@ the second hosted core later (PLAN amendment D); the shell hosts both.
   render in-page before the shell builds on it).
 - VDP software renderer (C, in wasm with the engine): planes A/B, window,
   sprites, CRAM palettes, scrolling, H40/H32, priority. (Engine has VDP STATE
-  only — pixels are new L6 work, the biggest engine-side item.)
-- Audio: YM2612 FM + PSG. PROPOSED: emulate chips in C from the Z80 driver
-  stream, export PCM (or register-event stream for JS synth — decision P0;
-  default C-side PCM for simplicity, revisit if perf dictates).
+  only — pixels are new L6 work, the biggest engine-side item.) DECIDED: C in
+  wasm, no JS-pixel path. The renderer lives in engine/ as shared Genesis HW
+  (both games); the frontend owns presentation only (WebGL upload + scaling).
+- Audio: YM2612 FM (6ch + DAC) + PSG, sequenced by the Z80 driver. DECIDED:
+  emulate both chips in C from the Z80 register stream, mix to PCM in wasm,
+  play through WebAudio (same presentation split as BM). C-side PCM is a
+  transport choice, not a sound redesign: game data stays FM/PSG, so song/voice
+  tables remain editable; a register-event stream for JS synth stays a revisit
+  hook only if per-channel editing/muting needs it. Synth lives in engine/ as
+  shared Genesis HW (football reuses it); the frontend owns buffering/playback.
 - MLPK builder/reader in-page (MLPK v1 format exists: pack/ repo): ROM picker,
   header/identity display, build/verify, version-checked load, IndexedDB cache.
 - Cheats/tweaks address map (RAM-map RE task inside L6).
@@ -71,9 +77,25 @@ the second hosted core later (PLAN amendment D); the shell hosts both.
 - P5: shell polish, PWA/APK, headless gates, editor/enhancement placeholders.
 - Football as second core + editor spec + enhancements spec follow (owner-ordered).
 
-## 6. Open questions for owner (answer before P0 build)
-- Q1: audio — C-side PCM export (simpler, bigger wasm buffer) vs JS synth from
-  a YM/PSG register-event stream (BM-style, more JS work)? Default: C PCM.
-- Q2: renderer in C/wasm (recommended: byte-exact, tested headless) vs JS from
-  exported VRAM/CRAM (simpler, GC/CPU cost)? Default: C.
-- Q3: confirm editor + enhancements stay placeholders in L6 (specs later).
+## 6. Decided 2026-12-07 (owner answers in chat)
+- D1 audio = C-side PCM (owner: Genesis has no PCM hardware — YM2612 FM + PSG
+  driven by the Z80; PCM export keeps the game editable since FM/PSG data is
+  untouched). Revisit hook: register-event stream only if per-channel edit/mute
+  needs it.
+- D2 renderer = C in wasm (owner: JS-pixel path dropped). Byte-exact,
+  headless-testable, engine-owned.
+- D3 editor + enhancements stay PLACEHOLDERS in L6 (owner: sure for now).
+  Target menu entries + stub routes + documented extension points, no fake
+  function. Editor spec after hockey ships; enhancements spec before that work
+  (pre-football).
+- Layer placement (owner: audio/renderer are shared HW, engine layer not
+  finished): CORRECT — L5 to date is hockey-validated only (football is the
+  second client that completes it). VDP renderer + YM2612/PSG synth are built
+  in engine/ as shared Genesis HW; the frontend owns the thin pump adapter +
+  presentation. WebGL + WebAudio ARE the presentation path, exactly like BM:
+  C synthesizes pixels/audio in wasm, JS presents (WebGL texture upload +
+  scaling/filter; WebAudio PCM buffering/playback). The closed Q1/Q2 were
+  where synthesis lives, never whether to use WebGL/WebAudio.
+- P0 gate: contract spike (boot determinism K=40, pad-step, framebuffer
+  non-blank) + PCM playback proving the presentation split. No P0 build until
+  the owner gives the explicit go-ahead on this decided SPEC.
