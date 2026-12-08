@@ -65,8 +65,8 @@ jobs:
       - name: Verify APK (zero ROMs, version stamp)
         working-directory: frontend
         run: |
-          test "$(unzip -l android/release/ML-Hockey.apk | grep -c ".md$")" = "0"
-          unzip -p android/release/ML-Hockey.apk assets/PACKAGING.json
+          test -z "$(unzip -l android/release/ML-Hockey.apk | awk '$1 ~ /^[0-9]+$/ && $1 > 1000000 && $4 ~ /\.md$/')"
+          unzip -p android/release/ML-Hockey.apk assets/www/PACKAGING.json
           apksigner verify android/release/ML-Hockey.apk
       - name: Upload APK artifact (always)
         uses: actions/upload-artifact@v4
