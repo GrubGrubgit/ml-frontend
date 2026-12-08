@@ -318,7 +318,8 @@ function wireShell() {
     if (romBytes) { await bootGame(romBytes); return; }
     var lp = await loadPack(game()).catch(function () { return null; });
     if (lp && lp.pack) { await bootPackBytes(new Uint8Array(lp.pack)); return; }
-    $("romInput").click();
+    try { $("romInput").click(); } catch (e) {}
+    toast($("padToast"), "no ROM yet: pick a file above, or paste a ROM URL", 2500);
   });
   $("resetBtn").addEventListener("click", async function () {
     if (gxActive()) { if (romBytes) await bootGame(romBytes); return; }
@@ -488,7 +489,31 @@ function wireShell() {
   $("romInput").addEventListener("change", async function () {
     var f = $("romInput").files[0];
     if (!f) return;
-    await bootGame(new Uint8Array(await f.arrayBuffer()));
+    try {
+      var buf = new Uint8Array(await f.arrayBuffer());
+      var nm = (f.name || "").toLowerCase();
+      if (nm && !/(\.md|\.bin|\.gen|\.smd)$/.test(nm)) log("picked " + f.name + " (odd extension, trying anyway)");
+      await bootGame(buf);
+    } catch (e) {
+      statusEl.textContent = "ROM read failed: " + String((e && e.message) || e);
+      log("rom read failed: " + String((e && e.message) || e));
+    }
+  });
+  $("romUrlBtn").addEventListener("click", async function () {
+    var u = ($("romUrlInput").value || "").trim();
+    if (!u) { toast($("padToast"), "paste a ROM URL first", 2000); return; }
+    if (!/^https?:\/\//i.test(u)) { toast($("padToast"), "URL must start with http(s)://", 2000); return; }
+    statusEl.textContent = "fetching ROM...";
+    log("fetching ROM " + u.slice(0, 80));
+    try {
+      var r = await fetch(u);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      var ab = await r.arrayBuffer();
+      await bootGame(new Uint8Array(ab));
+    } catch (e) {
+      statusEl.textContent = "URL load failed: " + String((e && e.message) || e);
+      log("url load failed: " + String((e && e.message) || e));
+    }
   });
   $("dropEl").addEventListener("dragover", function (e) { e.preventDefault(); });
   $("dropEl").addEventListener("drop", async function (e) {
