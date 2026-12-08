@@ -1,0 +1,99 @@
+# Tag-triggered APK release builds for ML Hockey.
+name: Build release APK and attach
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag for the APK build (empty means dry run, artifact only)
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out frontend
+        uses: actions/checkout@v4
+        with:
+          path: frontend
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - name: Install wasm toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+          command -v wasm-ld || sudo ln -s $(ls /usr/bin/wasm-ld-* | head -n 1) /usr/local/bin/wasm-ld
+          wasm-ld --version
+      - name: Build both wasms (vendored sources)
+        working-directory: frontend
+        run: |
+          sh tools/build_spike.sh
+          sh tools/build_gx.sh
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Smoke-test wasm modules (no ROM needed)
+        working-directory: frontend
+        run: |
+          node tools/wasm-smoke.js
+      - name: Assemble www bundle
+        working-directory: frontend
+        run: |
+          VER=$(cat VERSION 2>/dev/null || echo ci-$(git rev-parse --short HEAD))
+          python3 tools/packaging/make-www.py --version $VER
+          cat dist/www/PACKAGING.json
+      - name: Set up Android SDK tools on PATH
+        run: |
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)
+          echo "$BT" >> "$GITHUB_PATH"
+          echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          ls "$BT" | head -n 20
+      - name: Assemble and sign APK
+        working-directory: frontend
+        run: |
+          PLAT=$(ls -d "$ANDROID_SDK_ROOT"/platforms/android-* | sort -t - -k 2 -n | tail -n 1)
+          export AJAR="$PLAT/android.jar"
+          echo "using $AJAR"
+          test -f "$AJAR"
+          sh android/apk_build.sh
+      - name: Verify APK (zero ROMs, version stamp)
+        working-directory: frontend
+        run: |
+          test "$(unzip -l android/release/ML-Hockey.apk | grep -c ".md$")" = "0"
+          unzip -p android/release/ML-Hockey.apk assets/PACKAGING.json
+          apksigner verify android/release/ML-Hockey.apk
+      - name: Upload APK artifact (always)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ML-Hockey-apk
+          path: frontend/android/release/ML-Hockey.apk
+      - name: Decide release vs dry run
+        id: gate
+        run: |
+          DO=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then DO=1; fi
+          if [ -n "${{ inputs.tag }}" ]; then DO=1; fi
+          echo "do_release=$DO" >> "$GITHUB_OUTPUT"
+          echo "release=$DO"
+      - name: Attach APK to GitHub release (tags only, or dispatch with tag)
+        if: steps.gate.outputs.do_release
+        working-directory: frontend
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then TAG="${GITHUB_REF#refs/tags/}"; fi
+          echo "release tag: $TAG"
+          NOTES="Automated release build. Offline WebView bundle, signed debug key, zero ROMs. Wasms built from vendored sources in CI."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" android/release/ML-Hockey.apk --clobber
+          else
+            gh release create "$TAG" android/release/ML-Hockey.apk --title "$TAG" --notes "$NOTES"
+          fi

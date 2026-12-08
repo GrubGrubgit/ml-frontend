@@ -8,6 +8,7 @@ import { mountTouch } from "./input/touch.js";
 import { AgentPads } from "./input/agent.js";
 import { loadPrefs, savePrefs } from "./ui/prefs.js";
 import { MLGameHost } from "./host.js";
+import { GxHost } from "./gx/gx.js";
 import { buildMLPK, verifyMLPK } from "./pack/mlpk.js";
 import { savePack, loadPack, saveSlot, loadSlot, wipeAll } from "./pack/store.js";
 import { makeMovie, parseMovie, replayMovie } from "./input/movie.js";
@@ -36,6 +37,9 @@ var touchCtl = null, kbDetach1 = null, kbDetach2 = null, padDetach = null;
 var audioCtx = null, gainNode = null, audioCursor = 0;
 var running = false, paused = false, rafOn = false;
 var replayState = null, replayPaused = false;
+var gxHost = null, gxFrames = 0;
+function core() { return ($("coreSel") && $("coreSel").value) || "recomp"; }
+function gxActive() { return !!gxHost; }
 var romBytes = null, livePack = null, liveMovie = null;
 var frames = 0, t0 = 0, fpsShown = 0;
 function game() { return ($("gameSel") && $("gameSel").value) || "MLH1"; }
@@ -167,7 +171,7 @@ function syncPanel() {
 }
 function updateStatus() {
   var s = {
-    fps: fpsShown, engineFrame: host.frame(), audioReady: !!audioCtx,
+    fps: fpsShown, engineFrame: gxActive() ? gxFrames : host.frame(), audioReady: !!audioCtx,
     sampleRate: audioCtx ? audioCtx.sampleRate : 0,
     scale: prefs.scale, filter: prefs.filter, volume: prefs.volume,
     muted: prefs.muted, slot: $("slotSel").value, pack: livePack ? livePack.info.game : "?",
@@ -212,6 +216,15 @@ function loop() {
   if (!paused && !replayPaused) {
     (async function () {
       try {
+        if (gxActive()) {
+          var gm = dual.masks();
+          gxHost.setPads(gm[0] & 4095, gm[1] & 4095);
+          gxHost.frame();
+          gxFrames++;
+          if (gxFrames % 30 === 0) { var gnw = performance.now(); if (t0) fpsShown = Math.round(gxFrames * 1000 / (gnw - t0)); updateStatus(); }
+          statusEl.textContent = "gx frame=" + gxFrames;
+          return;
+        }
         if (replayState) {
           var pr = replayState.pairs[replayState.i];
           await host.go(1, pr[0] & ML_LIVE_MASK, pr[1] & ML_LIVE_MASK);
@@ -265,6 +278,18 @@ async function bootGame(bytes) {
   replayState = null; replayPaused = false;
   romBytes = bytes;
   refreshRomStatus();
+  if (gxHost) { try { gxHost.stop(); } catch (eGS) {} gxHost = null; }
+  if (core() === "gx") {
+    gxHost = new GxHost(canvas);
+    var ginfo = await gxHost.boot(bytes);
+    gxFrames = 0;
+    running = true; paused = false;
+    kickLoop();
+    statusEl.textContent = "gx running " + ginfo.w + "x" + ginfo.h + " hw=" + ginfo.hw;
+    log("gx boot ok " + ginfo.w + "x" + ginfo.h);
+    updateStatus();
+    return true;
+  }
   var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
   await host.spawn(wasm, romBytes);
   running = true;
@@ -286,7 +311,9 @@ async function bootPackBytes(bytes) {
 function wireShell() {
   $("startBtn").addEventListener("click", async function () {
     ensureAudio();
+    if (gxHost && gxHost.actx) { try { gxHost.actx.resume(); } catch (eGR) {} }
     if (paused) { paused = false; updateStatus(); return; }
+    if (gxActive() && gxFrames > 0) { running = true; kickLoop(); updateStatus(); return; }
     if (host.inst && host.frame() > 0) { running = true; kickLoop(); updateStatus(); return; }
     if (romBytes) { await bootGame(romBytes); return; }
     var lp = await loadPack(game()).catch(function () { return null; });
@@ -294,6 +321,7 @@ function wireShell() {
     $("romInput").click();
   });
   $("resetBtn").addEventListener("click", async function () {
+    if (gxActive()) { if (romBytes) await bootGame(romBytes); return; }
     if (!host.inst) return;
     await host.reset();
     running = true; paused = false;
@@ -308,11 +336,21 @@ function wireShell() {
     updateStatus();
   });
   $("stopBtn").addEventListener("click", function () {
+    if (gxHost) { try { gxHost.stop(); } catch (eGX) {} }
     running = false; paused = false;
     $("pauseBtn").textContent = "Pause";
     updateStatus();
   });
+  $("coreSel").addEventListener("change", function () {
+    running = false; paused = false;
+    if (gxHost) { try { gxHost.stop(); } catch (eCC) {} gxHost = null; }
+    replayState = null; replayPaused = false;
+    $("pauseBtn").textContent = "Pause";
+    log("core switched to " + core() + " (stopped, press Start)");
+    updateStatus();
+  });
   $("saveBtn").addEventListener("click", async function () {
+    if (gxActive()) { toast($("padToast"), "slots need recomp core", 2000); return; }
     var n = parseInt($("slotSel").value, 10);
     prefs.slot = n; prefs = savePrefs(prefs);
     await saveSlot(n, game(), host.save());
@@ -320,6 +358,7 @@ function wireShell() {
     updateStatus();
   });
   $("loadBtn").addEventListener("click", async function () {
+    if (gxActive()) { toast($("padToast"), "slots need recomp core", 2000); return; }
     var n = parseInt($("slotSel").value, 10);
     var d = await loadSlot(n, game());
     if (!d) { toast($("padToast"), "empty slot " + n, 2000); return; }
@@ -333,9 +372,9 @@ function wireShell() {
     try {
       var a = document.createElement("a");
       a.href = canvas.toDataURL("image/png");
-      a.download = "ml-shot-f" + host.frame() + ".png";
+      a.download = "ml-shot-f" + (gxActive() ? gxFrames : host.frame()) + ".png";
       a.click();
-      log("shot frame " + host.frame());
+      log("shot frame " + (gxActive() ? gxFrames : host.frame()));
     } catch (e) { log("shot failed: " + e.message); }
   });
   $("reportBtn").addEventListener("click", function () {
@@ -357,6 +396,7 @@ function wireShell() {
     renderer.enterFullscreen($("playCtn")).catch(function (e) { toast($("padToast"), "fullscreen: " + e.message, 2000); });
   });
   $("movieBtn").addEventListener("click", function () {
+    if (gxActive()) { toast($("padToast"), "movies need recomp core", 2000); return; }
     var sv = host.save();
     liveMovie = makeMovie(sv.pads, game(), sv.hash);
     $("movieInfo").textContent = "movie: " + liveMovie.pairs.length + " frames, hash " + sv.hash;
@@ -380,6 +420,7 @@ function wireShell() {
   $("rPlayBtn").addEventListener("click", async function () {
     if (!liveMovie) { toast($("padToast"), "no movie loaded", 2000); return; }
     if (!romBytes) { toast($("padToast"), "pick a ROM first", 2000); return; }
+    if (gxActive()) { toast($("padToast"), "replay needs recomp core", 2000); return; }
     var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
     await host.spawn(wasm, romBytes);
     replayState = { pairs: liveMovie.pairs, i: 0 };
@@ -415,6 +456,7 @@ function wireShell() {
     await host.spawn(wasm, romBytes);
     replayState = { pairs: liveMovie.pairs, i: 0 };
     replayPaused = false;
+    if (gxActive()) { toast($("padToast"), "replay needs recomp core", 2000); return; }
     $("rPauseBtn").textContent = "R Pause";
     running = true; paused = false;
     kickLoop();
@@ -525,6 +567,8 @@ window.ML = {
   save: function () { return host.save(); },
   load: function (d) { return host.load(d); },
   stats: function () {
+    if (gxActive()) return { frame: gxFrames, hash: "gx", renderer: "gx",
+      digest: "n/a", running: running, paused: paused };
     return { frame: host.frame(), hash: host.hash(), renderer: renderer.kind,
       digest: renderer.lastDigest, running: running, paused: paused };
   }

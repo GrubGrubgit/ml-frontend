@@ -1,0 +1,69 @@
+# Cloud build + GitHub Pages deploy for ML Hockey Web Port.
+# Live site: https://grubgrubgit.github.io/ml-frontend/
+# The lift output (mlh-recomp/gen/mega.c) and engine headers are vendored
+# in vendor/ (see tools/vendor_pin.sh + vendor/VENDOR_PIN), so the cloud
+# build is hermetic: no sibling checkouts, no ROMs, no network past apt.
+# Gameplay gates need the reference ROM (never in git) and stay device-side.
+name: Build and deploy to Pages
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out frontend
+        uses: actions/checkout@v4
+        with:
+          path: frontend
+      - name: Install wasm toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+          clang --version
+          command -v wasm-ld || sudo ln -s $(ls /usr/bin/wasm-ld-* | head -n 1) /usr/local/bin/wasm-ld
+          wasm-ld --version
+      - name: Build both wasms (vendored sources)
+        working-directory: frontend
+        run: |
+          sh tools/build_spike.sh
+          sh tools/build_gx.sh
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Smoke-test wasm modules (no ROM needed)
+        working-directory: frontend
+        run: |
+          node tools/wasm-smoke.js
+      - name: Assemble www bundle
+        working-directory: frontend
+        run: |
+          VER=$(cat VERSION 2>/dev/null || echo ci-$(git rev-parse --short HEAD))
+          python3 tools/packaging/make-www.py --version $VER
+          cat dist/www/PACKAGING.json
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist/www
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
