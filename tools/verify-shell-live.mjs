@@ -16,7 +16,7 @@ if (!ROM) { console.log("LIVE-FAIL no ML_ROM"); process.exit(1); }
 var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 async function api(method, path, body) {
   var ctl = new AbortController();
-  var to = setTimeout(function () { ctl.abort(); }, 60000);
+  var to = setTimeout(function () { ctl.abort(); }, parseInt(process.env.WD_ABORT_MS || "60000", 10));
   try {
   var r = await fetch("http://127.0.0.1:" + PORT + path, {
     method: method, headers: { "Content-Type": "application/json" },

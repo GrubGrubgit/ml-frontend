@@ -7,7 +7,7 @@ const PORT = +(process.env.WDPORT || 9516);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function api(method, path, body) {
   const ctl = new AbortController();
-  const to = setTimeout(() => ctl.abort(), 60000);
+  const to = setTimeout(() => ctl.abort(), +(process.env.WD_ABORT_MS || 60000));
   try {
   const r = await fetch("http://127.0.0.1:" + PORT + path, {
     method, headers: { "Content-Type": "application/json" },
