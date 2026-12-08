@@ -9,6 +9,8 @@ mkdir -p build/vendor
 cp ../mlh-recomp/gen/mega.c build/vendor/mega.c
 cp ../engine/runtime.h build/vendor/runtime.h
 cp ../engine/z80core.h build/vendor/z80core.h
+cp ../engine/synth.h build/vendor/synth.h
+cp ../engine/synth_tables.h build/vendor/synth_tables.h
 cp ../engine/vdp_render.h build/vendor/vdp_render.h
 clang --target=wasm32-unknown-unknown -O1 -ffreestanding -nostdlib \
   -Itools/wasm-shim -Ibuild/vendor \

@@ -139,11 +139,16 @@ void ml_present(void) {
 }
 
 void ml_audio_fill(void) {
-  uint32_t ph = 0;
-  int on = 1;
-  for (uint32_t i = 0; i < ML_PCM_N; i++) {
-    ph += 654u;
-    int16_t s = (ph & 0x8000u) ? 12000 : -12000;
-    ml_pcm[i] = on ? s : 0;
+  static uint64_t aprev = 0;
+  uint64_t cur = (uint64_t)pump_mclk();
+  uint64_t span = cur - aprev;
+  uint64_t nch = span / 900000ull;
+  if (nch < 1) nch = 1;
+  uint64_t i;
+  for (i = 0; i < nch; i++) {
+    uint64_t t0 = aprev + span * i / nch;
+    uint64_t t1 = aprev + span * (i + 1) / nch;
+    syn_render_frame(t0, t1, ml_pcm);
   }
+  aprev = cur;
 }
