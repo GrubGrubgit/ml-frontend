@@ -20,7 +20,7 @@ import { createRenderer } from "./video/renderer.js";
 import { wireInstall } from "./ui/pwa.js";
 import { openEditor } from "./ui/editor.js";
 import { openEnhancements } from "./ui/enhance.js";
-var APP_VERSION = "0.2.1";
+var APP_VERSION = "0.2.2";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
@@ -200,23 +200,28 @@ function presentFrame() {
   if (ensureAudio()) {
     try {
       var smp = host.audioFrame();
-      var buf = audioCtx.createBuffer(1, smp.length, 44100);
-      buf.getChannelData(0).set(smp);
+      var rate = audioCtx.sampleRate || 44100;
+      var outLen = Math.max(1, Math.round(smp.length * rate / 44100));
+      var buf = audioCtx.createBuffer(1, outLen, rate);
+      var ch = buf.getChannelData(0);
+      for (var ai = 0; ai < outLen; ai++) {
+        var pos = ai * smp.length / outLen;
+        var i0 = Math.floor(pos), fr = pos - i0;
+        var va = smp[i0] / 32768, vb = (i0 + 1 < smp.length) ? smp[i0 + 1] / 32768 : va;
+        var vv = (va + (vb - va) * fr) * 0.9;
+        ch[ai] = vv > 1 ? 1 : (vv < -1 ? -1 : vv);
+      }
       var src = audioCtx.createBufferSource();
       src.buffer = buf;
       src.connect(gainNode);
       if (audioCursor < audioCtx.currentTime) audioCursor = audioCtx.currentTime + 0.02;
       src.start(audioCursor);
-      audioCursor += smp.length / 44100;
+      audioCursor += outLen / rate;
     } catch (e) {}
   }
 }
-function loop() {
-  requestAnimationFrame(loop);
-  if (!running) return;
-  if (!paused && !replayPaused) {
-    (async function () {
-      try {
+var accT = 0, lastT = 0;
+async function frameOnce() {
         if (gxActive()) {
           var gm = dual.masks();
           gxHost.setPads(gm[0] & 4095, gm[1] & 4095);
@@ -249,33 +254,80 @@ function loop() {
         statusEl.textContent = "frame=" + host.frame() + " hash=" + host.hash();
         var dbreak = debugCheckBreak(host);
         if (dbreak) { paused = true; $("pauseBtn").textContent = "Resume"; log("debug break: " + dbreak + " at frame " + host.frame()); updateStatus(); }
-      } catch (e) {
-        statusEl.textContent = "LOOP-FAIL " + e.message;
-        log("loop fail: " + e.message);
-        running = false;
-        updateStatus();
-      }
-    })();
-  }
+}
+function loop() {
+  requestAnimationFrame(loop);
+  if (!running) return;
+  if (paused || replayPaused) { accT = 0; lastT = 0; return; }
+  var nowMs = performance.now();
+  if (!lastT) lastT = nowMs;
+  var dt = (nowMs - lastT) / 1000; lastT = nowMs;
+  if (dt > 0.25) dt = 0.25;
+  accT += dt;
+  var steps = Math.floor(accT * 60);
+  if (steps <= 0) return;
+  if (steps > 3) { steps = 3; accT = 0; } else accT -= steps / 60;
+  (async function () {
+    try {
+      for (var stN = 0; stN < steps; stN++) await frameOnce();
+    } catch (e) {
+      statusEl.textContent = "LOOP-FAIL " + e.message;
+      log("loop fail: " + e.message);
+      running = false;
+      updateStatus();
+    }
+  })();
 }
 function kickLoop() {
   if (rafOn) return;
   rafOn = true;
-  frames = 0;
+  frames = 0; accT = 0; lastT = 0;
   t0 = performance.now();
   requestAnimationFrame(loop);
 }
+function romAscii(b, off, len) {
+  var s = "";
+  for (var i = 0; i < len; i++) { var c = b[off + i]; s += (c >= 32 && c < 127) ? String.fromCharCode(c) : "?"; }
+  return s;
+}
+function romMagic(b) { return romAscii(b, 256, 4); }
+function normalizeRom(bytes, game) {
+  if (!bytes || bytes.length < 1048576)
+    return { error: "bad ROM file (" + (bytes ? bytes.length : 0) + " bytes) - need the full .md/.bin/.gen (hockey is 2097152 bytes)" };
+  var b = bytes;
+  if (romMagic(b) !== "SEGA" && b.length % 16384 === 512) b = b.slice(512);
+  if (romMagic(b) === "ESAG") {
+    var sw = new Uint8Array(b.length);
+    for (var i = 0; i + 1 < b.length; i += 2) { sw[i] = b[i + 1]; sw[i + 1] = b[i]; }
+    if (b.length % 2) sw[b.length - 1] = b[b.length - 1];
+    b = sw;
+  }
+  if (romMagic(b) !== "SEGA" && b.length >= 16384 && b[128] === 83 && b[129] === 71 && b[8320] === 69 && b[8321] === 65) {
+    var nb = new Uint8Array(b.length - (b.length % 16384));
+    for (var blk = 0; blk + 16384 <= b.length; blk += 16384)
+      for (var k = 0; k < 8192; k++) { nb[blk + 2 * k] = b[blk + k]; nb[blk + 2 * k + 1] = b[blk + 8192 + k]; }
+    b = nb;
+  }
+  if (romMagic(b) !== "SEGA")
+    return { error: "not a Genesis ROM (no SEGA header at 0x100) - re-dump or re-download the .md file" };
+  var name = romAscii(b, 288, 48);
+  if (game === "MLH1" && name.indexOf("FOOTBALL") >= 0)
+    return { error: "that is MUTANT LEAGUE FOOTBALL but Hockey is selected - pick the HOCKEY rom (or switch game)" };
+  if (game !== "MLH1")
+    return { error: "football core pending (second core follows hockey ship)" };
+  if (name.indexOf("HOCKEY") < 0 && name.indexOf("MUTANT") < 0)
+    return { error: "ROM says " + name.trim() + " - not Mutant League Hockey" };
+  return { rom: b, name: name.trim() };
+}
 async function bootGame(bytes) {
-  if (!bytes || bytes.length < 1048576) {
-    statusEl.textContent = "pick a ROM file: bad ROM data (" + (bytes ? bytes.length : 0) + " bytes)";
-    log("boot refused: bad ROM data");
+  var nr = normalizeRom(bytes, game());
+  if (nr.error) {
+    statusEl.textContent = "ROM rejected: " + nr.error;
+    log("boot refused: " + nr.error);
     return false;
   }
-  if (game() !== "MLH1") {
-    statusEl.textContent = "football core pending (second core follows hockey ship)";
-    log("boot refused: " + game() + " core not hosted yet");
-    return false;
-  }
+  bytes = nr.rom;
+  log("ROM ok: " + nr.name + " (" + bytes.length + " bytes)");
   replayState = null; replayPaused = false;
   romBytes = bytes;
   refreshRomStatus();
