@@ -8,7 +8,7 @@ export const PREF_DEFAULTS = Object.freeze({
   scale: "integer", filter: "nearest", volume: 0.8, muted: false,
   touch: true, touchSize: 1, touchOpacity: 1,
   keymap1: null, keymap2: null, padmap: null,
-  swapAB: false, swapXY: false, assign: {},
+  swapAB: false, swapXY: false, assign: {}, slot: 1,
 });
 const SCALES = ["integer", "fit", "fill", "stretch"];
 const FILTERS = ["nearest", "bilinear"];
@@ -26,6 +26,7 @@ export function loadPrefs() {
   if (!isFinite(out.touchSize)) out.touchSize = 1;
   out.touchOpacity = Math.max(0.2, Math.min(1, Number(out.touchOpacity)));
   if (!isFinite(out.touchOpacity)) out.touchOpacity = 1;
+  out.slot = Math.max(1, Math.min(4, parseInt(out.slot, 10) || 1));
   out.keymap1 = cleanKeymap(out.keymap1, KEYMAP_P1_DEFAULT);
   out.keymap2 = cleanKeymap(out.keymap2, KEYMAP_P2_DEFAULT);
   out.padmap = cleanPadmap(out.padmap);
@@ -43,6 +44,7 @@ export function savePrefs(p) {
     touch: p.touch !== false,
     touchSize: isFinite(Number(p.touchSize)) ? Math.max(0.5, Math.min(2, Number(p.touchSize))) : 1,
     touchOpacity: isFinite(Number(p.touchOpacity)) ? Math.max(0.2, Math.min(1, Number(p.touchOpacity))) : 1,
+    slot: Math.max(1, Math.min(4, parseInt(p.slot, 10) || 1)),
     keymap1: cleanKeymap(p.keymap1, KEYMAP_P1_DEFAULT),
     keymap2: cleanKeymap(p.keymap2, KEYMAP_P2_DEFAULT),
     padmap: cleanPadmap(p.padmap),

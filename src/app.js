@@ -34,6 +34,7 @@ var renderer = createRenderer(canvas);
 var touchCtl = null, kbDetach1 = null, kbDetach2 = null, padDetach = null;
 var audioCtx = null, gainNode = null, audioCursor = 0;
 var running = false, paused = false, rafOn = false;
+var replayState = null, replayPaused = false;
 var romBytes = null, livePack = null, liveMovie = null;
 var frames = 0, t0 = 0, fpsShown = 0;
 function game() { return ($("gameSel") && $("gameSel").value) || "MLH1"; }
@@ -202,11 +203,22 @@ function presentFrame() {
 }
 function loop() {
   if (!running) return;
-  if (!paused) {
+  if (!paused && !replayPaused) {
     (async function () {
       try {
-        var ms = dual.masks();
-        await host.go(1, ms[0] & ML_LIVE_MASK, ms[1] & ML_LIVE_MASK);
+        if (replayState) {
+          var pr = replayState.pairs[replayState.i];
+          await host.go(1, pr[0] & ML_LIVE_MASK, pr[1] & ML_LIVE_MASK);
+          replayState.i++;
+          if (replayState.i >= replayState.pairs.length) {
+            replayState = null;
+            $("movieInfo").textContent = "replay finished, live control";
+            log("replay finished frame=" + host.frame());
+          }
+        } else {
+          var ms = dual.masks();
+          await host.go(1, ms[0] & ML_LIVE_MASK, ms[1] & ML_LIVE_MASK);
+        }
         presentFrame();
         frames++;
         if (frames % 30 === 0) {
@@ -238,6 +250,7 @@ async function bootGame(bytes) {
     log("boot refused: " + game() + " core not hosted yet");
     return false;
   }
+  replayState = null; replayPaused = false;
   romBytes = bytes;
   refreshRomStatus();
   var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
@@ -357,19 +370,43 @@ function wireShell() {
     if (!romBytes) { toast($("padToast"), "pick a ROM first", 2000); return; }
     var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
     await host.spawn(wasm, romBytes);
-    await replayMovie(host, liveMovie.pairs);
+    replayState = { pairs: liveMovie.pairs, i: 0 };
+    replayPaused = false;
+    $("rPauseBtn").textContent = "R Pause";
+    $("movieInfo").textContent = "replaying " + liveMovie.pairs.length + "f";
     running = true; paused = false;
     kickLoop();
-    log("replay done frame=" + host.frame() + " hash=" + host.hash());
+    log("replaying " + liveMovie.pairs.length + "f");
     updateStatus();
   });
   $("rStopBtn").addEventListener("click", async function () {
+    replayState = null; replayPaused = false;
     if (romBytes) await bootGame(romBytes);
   });
   $("recBtn").addEventListener("click", async function () {
     liveMovie = null;
+    replayState = null; replayPaused = false;
     $("movieInfo").textContent = "recording (live play)";
     if (romBytes) await bootGame(romBytes);
+  });
+  $("rPauseBtn").addEventListener("click", function () {
+    if (!replayState) { toast($("padToast"), "no replay running", 2000); return; }
+    replayPaused = !replayPaused;
+    $("rPauseBtn").textContent = replayPaused ? "R Resume" : "R Pause";
+    $("movieInfo").textContent = replayPaused ? ("paused at " + replayState.i + "/" + replayState.pairs.length) : "replaying";
+    updateStatus();
+  });
+  $("rRestartBtn").addEventListener("click", async function () {
+    if (!liveMovie) { toast($("padToast"), "no movie loaded", 2000); return; }
+    if (!romBytes) { toast($("padToast"), "pick a ROM first", 2000); return; }
+    var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
+    await host.spawn(wasm, romBytes);
+    replayState = { pairs: liveMovie.pairs, i: 0 };
+    replayPaused = false;
+    $("rPauseBtn").textContent = "R Pause";
+    running = true; paused = false;
+    kickLoop();
+    updateStatus();
   });
   $("scaleSel").addEventListener("change", function () { prefs.scale = $("scaleSel").value; prefs = savePrefs(prefs); applyScale(); updateStatus(); });
   $("filterSel").addEventListener("change", function () { prefs.filter = $("filterSel").value; prefs = savePrefs(prefs); applyScale(); updateStatus(); });
@@ -546,6 +583,11 @@ async function auto() {
     await host.spawn(wasm, rom);
     await replayMovie(host, pm.pairs);
     if (host.hash() !== h1) { document.title = "ML-P5-FAIL movie"; return; }
+    await host.spawn(wasm, rom);
+    replayState = { pairs: pm.pairs, i: 0 };
+    for (var f7 = 0; f7 < pm.pairs.length; f7++) { var s7 = pm.pairs[f7]; await host.go(1, s7[0], s7[1]); }
+    replayState = null;
+    if (host.hash() !== h1) { document.title = "ML-P5-FAIL movie-inc"; return; }
     await host.spawn(wasm, rom);
     for (var ff = 0; ff < 10; ff++) await host.go(1, 0, 0);
     var ex = host.inst.exports;

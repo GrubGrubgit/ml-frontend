@@ -49,6 +49,10 @@ ok("serve testrom", has(readFileSync("tools/serve.js", "utf8"), "testrom.md"));
 ok("wd present", existsSync("tools/wd.js") && existsSync("tools/headless.sh"));
 ok("p3 frozen", existsSync("tools/p3_page.html"));
 ok("prefs stretch", has(readFileSync("src/ui/prefs.js", "utf8"), "stretch"));
+ok("prefs slot", has(readFileSync("src/ui/prefs.js", "utf8"), "slot"));
+ok("replay pause ui", has(idx, "rPauseBtn") && has(idx, "rRestartBtn"));
+ok("replay machine", has(app, "replayPaused") && has(app, "replayState") && has(app, "movie-inc"));
+ok("live smoke script", existsSync("tools/verify-shell-live.mjs"));
 var noRemote = true, where = "";
 var files = ["index.html", "src/app.js", "src/host.js", "src/ui/prefs.js", "src/ui/shell.js", "src/ui/pwa.js", "src/ui/tweaks.js", "src/video/renderer.js", "src/input/bus.js"];
 for (var i = 0; i < files.length; i++) {
