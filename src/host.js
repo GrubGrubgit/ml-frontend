@@ -34,8 +34,8 @@ MLGameHost.prototype.onFrame = function (f) {
   const self = this;
   const ex = this.inst.exports;
   try { if (this.cheatsApply) this.cheatsApply(ex); } catch (eC) {}
-  try { ex.ml_present(); } catch (eP) {}
-  try { ex.ml_audio_fill(); } catch (eA) {}
+  try { ex.ml_present(); } catch (eP) { var _tp = false; try { _tp = !!(ex.ml_trap_flag && ex.ml_trap_flag()); } catch (eT) {} if (_tp) throw eP; }
+  try { ex.ml_audio_fill(); } catch (eA) { var _ta = false; try { _ta = !!(ex.ml_trap_flag && ex.ml_trap_flag()); } catch (eU) {} if (_ta) throw eA; }
   const mem = new Uint8Array(ex.memory.buffer);
   const vd = mem.slice(ex.ml_fb_ptr(), ex.ml_fb_ptr() + VBYTES);
   const ab = new Int16Array(ex.memory.buffer.slice(ex.ml_audio_ptr(), ex.ml_audio_ptr() + PCMN * 2));
@@ -104,6 +104,24 @@ MLGameHost.prototype.spawn = async function (wasmUrl, romBytes) {
   this.curFrame = e0.fr;
   e0.res(0);
   return this.frame();
+};
+MLGameHost.prototype.trapInfo = function () {
+  try {
+    var ex = this.inst && this.inst.exports;
+    if (!ex || typeof ex.ml_trap_flag !== "function") return null;
+    if (!ex.ml_trap_flag()) return null;
+    var s = "";
+    if (typeof ex.ml_trap_namep === "function") {
+      try {
+        var mem = new Uint8Array(ex.memory.buffer);
+        var np = ex.ml_trap_namep() >>> 0;
+        for (var i = 0; i < 32 && mem[np + i]; i++) s += String.fromCharCode(mem[np + i]);
+      } catch (eN) {}
+    }
+    var v = 0;
+    if (typeof ex.ml_trap_code === "function") { try { v = ex.ml_trap_code() | 0; } catch (eC) {} }
+    return { name: s, val: v };
+  } catch (e) { return null; }
 };
 MLGameHost.prototype.cheatsApply = null;
 MLGameHost.prototype.go = async function (n, pad1, pad2) {

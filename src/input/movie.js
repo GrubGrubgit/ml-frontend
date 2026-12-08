@@ -62,3 +62,16 @@ export async function replayMovie(host, pairs, onProgress) {
   }
   return host.frame();
 }
+
+// One-tap JSON download (trap/bug reports). Browser anchor -> Downloads.
+export function downloadJson(obj, fname) {
+  var text = JSON.stringify(obj);
+  var blob = new Blob([text], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  return { fname: fname, via: "browser" };
+}

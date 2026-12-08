@@ -16,15 +16,58 @@ import { applyTweaks, buildTweaksPanel } from "./ui/tweaks.js";
 import { openDebug, debugCheckBreak } from "./ui/debug.js";
 import { HOCKEY_MAP, HOCKEY_STATE } from "./cheats/hockey.js";
 import { makeLog, fmtStatus, toast, wirePadToasts } from "./ui/shell.js";
+import { autoTrapReport, autoFaultReport, manualBugReport, formatTrapBanner } from "./ui/report.js";
 import { createRenderer } from "./video/renderer.js";
 import { wireInstall } from "./ui/pwa.js";
 import { openEditor } from "./ui/editor.js";
 import { openEnhancements } from "./ui/enhance.js";
-var APP_VERSION = "0.2.2";
+var APP_VERSION = "0.2.3";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
 var log = makeLog(logEl);
+var logTail = [];
+var logBase = log;
+log = function (m) { logTail.push(String(m)); if (logTail.length > 200) logTail.shift(); return logBase(m); };
+function romIdText() { return romBytes ? ((romName || "rom") + " " + romBytes.length + "B") : "unknown"; }
+function mlGame() { return game(); }
+function clearTrapBanner() { window.__mlTrapBanner = ""; window.__mlTrapBannerKey = ""; }
+function showTrapBanner(b) {
+  window.__mlTrapBanner = b;
+  try { shellEl.textContent = b + " - paused; Report saves mlbug, Reset restarts"; } catch (e2) {}
+  try { document.title = "ML-" + String(b).slice(0, 60); } catch (e3) {}
+  try { toast($( "padToast"), b + " - paused", 8000); } catch (e4) {}
+}
+function shellOnStepErr(e) {
+  var ti = null;
+  try { ti = (host.trapInfo && host.trapInfo()) || null; } catch (e4) {}
+  var errMsg = String((e && e.message) || e);
+  if (ti) {
+    var key = host.frame() + ":" + (ti.name || "-") + ":" + ti.val;
+    if (window.__mlTrapBannerKey !== key) {
+      window.__mlTrapBannerKey = key;
+      var b = formatTrapBanner(ti, host.frame(), core());
+      log(b);
+      showTrapBanner(b);
+      log("auto-paused on trap - state frozen for inspection");
+    }
+    if (replayState) replayPaused = true;
+    try { paused = true; $("pauseBtn").textContent = "Resume"; } catch (e5) {}
+  } else {
+    log("step err " + errMsg);
+    var fb = "FAULT f=" + host.frame() + " err=" + errMsg.slice(0, 60);
+    if (window.__mlTrapBanner !== fb) showTrapBanner(fb);
+    try { shellAutoFaultReport(errMsg); } catch (e7) {}
+    if (replayState) replayPaused = true;
+    try { paused = true; $("pauseBtn").textContent = "Resume"; } catch (e6) {}
+  }
+}
+async function shellAutoTrapReport() {
+  try { await autoTrapReport(host, core(), mlGame(), romIdText, logTail, log); } catch (e) {}
+}
+async function shellAutoFaultReport(errMsg) {
+  try { await autoFaultReport(host, core(), mlGame(), romIdText, logTail, log, errMsg); } catch (e) {}
+}
 var errs = [];
 window.addEventListener("error", function (e) { errs.push(String((e && e.message) || e)); });
 var q = new URLSearchParams(location.search);
@@ -42,6 +85,7 @@ var gxHost = null, gxFrames = 0;
 function core() { return ($("coreSel") && $("coreSel").value) || "recomp"; }
 function gxActive() { return !!gxHost; }
 var romBytes = null, livePack = null, liveMovie = null;
+var romName = "";
 var frames = 0, t0 = 0, fpsShown = 0;
 function game() { return ($("gameSel") && $("gameSel").value) || "MLH1"; }
 function packInfoText(info) {
@@ -178,7 +222,8 @@ function updateStatus() {
     muted: prefs.muted, slot: $("slotSel").value, pack: livePack ? livePack.info.game : "?",
     game: game(), running: running, paused: paused
   };
-  shellEl.textContent = fmtStatus(s);
+  if (window.__mlTrapBanner) shellEl.textContent = window.__mlTrapBanner + " - paused; Report saves mlbug, Reset restarts | " + fmtStatus(s);
+  else shellEl.textContent = fmtStatus(s);
 }
 function ensureAudio() {
   if (audioCtx) return true;
@@ -271,8 +316,8 @@ function loop() {
     try {
       for (var stN = 0; stN < steps; stN++) await frameOnce();
     } catch (e) {
-      statusEl.textContent = "LOOP-FAIL " + e.message;
-      log("loop fail: " + e.message);
+      try { shellOnStepErr(e); } catch (e2) {}
+      try { await shellAutoTrapReport(); } catch (e3) {}
       running = false;
       updateStatus();
     }
@@ -280,6 +325,7 @@ function loop() {
 }
 function kickLoop() {
   if (rafOn) return;
+  try { clearTrapBanner(); } catch (eCB) {}
   rafOn = true;
   frames = 0; accT = 0; lastT = 0;
   t0 = performance.now();
@@ -327,6 +373,7 @@ async function bootGame(bytes) {
     return false;
   }
   bytes = nr.rom;
+  romName = nr.name;
   log("ROM ok: " + nr.name + " (" + bytes.length + " bytes)");
   replayState = null; replayPaused = false;
   romBytes = bytes;
@@ -368,7 +415,7 @@ function wireShell() {
     if (paused) { paused = false; updateStatus(); return; }
     if (gxActive() && gxFrames > 0) { running = true; kickLoop(); updateStatus(); return; }
     if (host.inst && host.frame() > 0) { running = true; kickLoop(); updateStatus(); return; }
-    if (romBytes) { await bootGame(romBytes); return; }
+    if (romBytes) { try { await bootGame(romBytes); } catch (eB) { try { shellOnStepErr(eB); } catch (eC) {} try { await shellAutoTrapReport(); } catch (eD) {} } return; }
     var lp = await loadPack(game()).catch(function () { return null; });
     if (lp && lp.pack) { await bootPackBytes(new Uint8Array(lp.pack)); return; }
     try { $("romInput").click(); } catch (e) {}
@@ -377,7 +424,7 @@ function wireShell() {
   $("resetBtn").addEventListener("click", async function () {
     if (gxActive()) { if (romBytes) await bootGame(romBytes); return; }
     if (!host.inst) return;
-    await host.reset();
+    try { await host.reset(); } catch (eR0) { try { shellOnStepErr(eR0); } catch (eR1) {} try { await shellAutoTrapReport(); } catch (eR2) {} updateStatus(); return; }
     running = true; paused = false;
     kickLoop();
     log("reset frame=" + host.frame());
@@ -445,6 +492,7 @@ function wireShell() {
     a.href = URL.createObjectURL(blob);
     a.download = "ml-report.txt";
     a.click();
+    try { manualBugReport(host, core(), mlGame(), romIdText, logTail, log).catch(function (eR) { log("report err " + eR.message); }); } catch (eR2) { log("report err"); }
   });
   $("fsBtn").addEventListener("click", function () {
     renderer.enterFullscreen($("playCtn")).catch(function (e) { toast($("padToast"), "fullscreen: " + e.message, 2000); });
