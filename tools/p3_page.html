@@ -15,6 +15,15 @@ button{font-family:monospace}</style>
 <div id="pads"><h4>Gamepads</h4><div id="padList">none</div></div>
 <div id="remap"><h4>Remap (click, then press key)</h4><div id="mapList"></div></div>
 <div><button id="bReset">Reset prefs</button> <button id="bReboot">Reboot game</button></div>
+<div id="pack"><h4>Pack (MLPK v1)</h4>
+<div><input type="file" id="packPick"><select id="packGame"><option value="MLH1">MLH1 hockey</option><option value="MLF1">MLF1 football</option></select>
+<button id="bPackBuild">Build</button> <button id="bPackSave">Save IDB</button> <button id="bPackLoad">Load IDB</button> <button id="bPackBoot">Boot pack</button></div>
+<div id="packInfo">no pack</div></div>
+<div id="slots"><h4>Slots + movies</h4>
+<div><select id="slotN"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+<button id="bSlotSave">Save</button> <button id="bSlotLoad">Load</button> <button id="bMovExp">Export movie</button> <input type="file" id="movPick"></div>
+<div id="slotInfo">no slot op</div></div>
+<div id="tweaks"><h4>Tweaks (verified map only)</h4><div id="tweakList">verified entries below (see src/cheats/hockey.js)</div></div>
 </div></div>
 <script type="module">
 import { DualPadBus, ML_LIVE_MASK } from "../src/input/bus.js";
@@ -24,6 +33,11 @@ import { mountTouch } from "../src/input/touch.js";
 import { AgentPads } from "../src/input/agent.js";
 import { loadPrefs, savePrefs } from "../src/ui/prefs.js";
 import { MLGameHost } from "../src/host.js";
+import { buildMLPK, verifyMLPK } from "../src/pack/mlpk.js";
+import { savePack, loadPack, saveSlot, loadSlot } from "../src/pack/store.js";
+import { makeMovie, parseMovie, replayMovie } from "../src/input/movie.js";
+import { applyTweaks, buildTweaksPanel } from "../src/ui/tweaks.js";
+import { HOCKEY_MAP, HOCKEY_STATE } from "../src/cheats/hockey.js";
 const $ = (id) => document.getElementById(id);
 const statusEl = $("status"), cv = $("cv"), cx = cv.getContext("2d");
 const errs = [];
@@ -121,6 +135,50 @@ $("sMute").addEventListener("change", () => { prefs.muted = $("sMute").checked; 
 $("sTouch").addEventListener("change", () => { prefs.touch = $("sTouch").checked; prefs = savePrefs(prefs); wireInputs(); });
 $("bReset").addEventListener("click", () => { try { localStorage.removeItem("ml-prefs-v1"); } catch (e) {} prefs = loadPrefs(); syncPanel(); wireInputs(); });
 $("bReboot").addEventListener("click", () => { bootGame(window._romBytes); });
+$("bPackBuild").addEventListener("click", async () => {
+  const f = $("packPick").files[0]; if (!f) return;
+  const rom = new Uint8Array(await f.arrayBuffer());
+  const g = $("packGame").value;
+  const pk = await buildMLPK(rom, g);
+  const info = await verifyMLPK(pk);
+  livePack = { bytes: pk, info: info };
+  document.getElementById("packInfo").textContent = packInfoText(info);
+});
+$("bPackSave").addEventListener("click", async () => {
+  if (!livePack) return;
+  await savePack(livePack.info.game, livePack.bytes, livePack.info);
+  document.getElementById("packInfo").textContent = packInfoText(livePack.info) + " saved";
+});
+$("bPackLoad").addEventListener("click", async () => {
+  const g = $("packGame").value;
+  const r = await loadPack(g);
+  if (!r) { document.getElementById("packInfo").textContent = "no saved pack"; return; }
+  livePack = { bytes: new Uint8Array(r.pack), info: r.info };
+  document.getElementById("packInfo").textContent = packInfoText(livePack.info) + " loaded";
+});
+$("bPackBoot").addEventListener("click", async () => { if (livePack) { await bootPack(livePack.bytes); requestAnimationFrame(loop); } });
+$("bSlotSave").addEventListener("click", async () => {
+  const n = parseInt($("slotN").value, 10);
+  await saveSlot(n, "MLH1", host.save());
+  document.getElementById("slotInfo").textContent = "saved slot " + n + " frame " + host.frame();
+});
+$("bSlotLoad").addEventListener("click", async () => {
+  const n = parseInt($("slotN").value, 10);
+  const d = await loadSlot(n, "MLH1");
+  if (!d) { document.getElementById("slotInfo").textContent = "empty slot " + n; return; }
+  await host.load(d);
+  document.getElementById("slotInfo").textContent = "loaded slot " + n + " frame " + host.frame();
+});
+$("bMovExp").addEventListener("click", () => {
+  const sv = host.save();
+  const mv = makeMovie(sv.pads, "MLH1", sv.hash);
+  const blob = new Blob([JSON.stringify(mv)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ml-movie.json";
+  a.click();
+});
+buildTweaksPanel(document.getElementById("tweakList"), null, HOCKEY_STATE, HOCKEY_MAP, () => (host.inst ? host.inst.exports : null));
 function ensureAudio() {
   if (audioCtx) return true;
   try {
@@ -147,6 +205,48 @@ async function loop() {
   try {
     const ms = dual.masks();
     await host.go(1, ms[0] & ML_LIVE_MASK, ms[1] & ML_LIVE_MASK);
+    const pk = await buildMLPK(rom, "MLH1");
+    const pinfo = await verifyMLPK(pk);
+    if (pinfo.game !== "MLH1" || pinfo.payload.length !== rom.length) { document.title = "ML-P3-FAIL pack"; return; }
+    await savePack("MLH1", pk, pinfo);
+    const lp = await loadPack("MLH1");
+    if (!lp || lp.pack.length !== pk.length) { document.title = "ML-P3-FAIL idb-pack"; return; }
+    const linfo = await verifyMLPK(new Uint8Array(lp.pack));
+    if (linfo.payloadSha1 !== pinfo.payloadSha1) { document.title = "ML-P3-FAIL idb-hash"; return; }
+    await host.spawn(wasm, linfo.payload);
+    for (let f = 0; f < 300; f++) { const sc = script(f); await host.go(1, sc[0], sc[1]); }
+    const h3 = host.hash();
+    if (h3 !== h1) { document.title = "ML-P3-FAIL packboot"; return; }
+    await saveSlot(1, "MLH1", host.save());
+    const sd = await loadSlot(1, "MLH1");
+    if (!sd) { document.title = "ML-P3-FAIL slotempty"; return; }
+    await host.load(sd);
+    if (host.hash() !== h3) { document.title = "ML-P3-FAIL slot"; return; }
+    const mv = makeMovie(host.save().pads, "MLH1", host.hash());
+    const pm = parseMovie(JSON.parse(JSON.stringify(mv)));
+    await host.spawn(wasm, rom);
+    await replayMovie(host, pm.pairs);
+    if (host.hash() !== h1) { document.title = "ML-P3-FAIL movie"; return; }
+    await host.spawn(wasm, rom);
+    for (let ff = 0; ff < 10; ff++) await host.go(1, 0, 0);
+    const ex = host.inst.exports;
+    const twAddr = 16773376;
+    const was = ex.ml_ram_rd(twAddr);
+    ex.ml_ram_wr(twAddr, (was + 1) & 255);
+    if (ex.ml_ram_rd(twAddr) !== ((was + 1) & 255)) { document.title = "ML-P3-FAIL ramwr"; return; }
+    ex.ml_ram_wr(twAddr, was);
+    await host.spawn(wasm, rom);
+    const UH = [];
+    for (let f = 0; f < 300; f++) { const sc = script(f); await host.go(1, sc[0], sc[1]); UH.push(host.hash()); }
+    await host.spawn(wasm, rom);
+    HOCKEY_STATE.freezeFadeVal = host.inst.exports.ml_ram_rd(0xFFDB24);
+    HOCKEY_STATE.freezeFade = true;
+    const PH = [];
+    for (let f = 0; f < 300; f++) { const sc = script(f); await host.go(1, sc[0], sc[1]); PH.push(host.hash()); }
+    HOCKEY_STATE.freezeFade = false;
+    let tfd = -1, tnd = 0;
+    for (let f = 0; f < 300; f++) if (PH[f] !== UH[f]) { if (tfd < 0) tfd = f; tnd++; }
+    if (tfd < 1 || tnd < 100) { document.title = "ML-P3-FAIL tweak " + tfd + "/" + tnd; return; }
     const fb = host.videoBytes();
     offCx.putImageData(new ImageData(new Uint8ClampedArray(fb), 320, 224), 0, 0);
     cx.imageSmoothingEnabled = (prefs.filter === "bilinear");
@@ -171,6 +271,15 @@ async function loop() {
   requestAnimationFrame(loop);
 }
 window.ML = { host, dual, agent, prefs: () => prefs };
+host.cheatsApply = function (ex) { applyTweaks(ex, HOCKEY_STATE, HOCKEY_MAP); };
+let livePack = null;
+function packInfoText(info) { return "game=" + info.game + " size=" + info.payloadSize + " sha1=" + info.payloadSha1.slice(0, 12); }
+async function bootPack(bytes) {
+  const info = await verifyMLPK(bytes);
+  livePack = { bytes: bytes, info: info };
+  document.getElementById("packInfo").textContent = packInfoText(info);
+  await bootGame(info.payload);
+}
 async function auto() {
   try {
     const rom = new Uint8Array(await (await fetch("/testrom.md")).arrayBuffer());

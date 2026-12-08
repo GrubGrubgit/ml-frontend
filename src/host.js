@@ -33,6 +33,7 @@ MLGameHost.prototype.audioFrame = function () { return this.curAudio.slice(); };
 MLGameHost.prototype.onFrame = function (f) {
   const self = this;
   const ex = this.inst.exports;
+  try { if (this.cheatsApply) this.cheatsApply(ex); } catch (eC) {}
   try { ex.ml_present(); } catch (eP) {}
   try { ex.ml_audio_fill(); } catch (eA) {}
   const mem = new Uint8Array(ex.memory.buffer);
@@ -104,6 +105,7 @@ MLGameHost.prototype.spawn = async function (wasmUrl, romBytes) {
   e0.res(0);
   return this.frame();
 };
+MLGameHost.prototype.cheatsApply = null;
 MLGameHost.prototype.go = async function (n, pad1, pad2) {
   const hashes = [];
   const t = mlToT0T1(pad1 | 0);

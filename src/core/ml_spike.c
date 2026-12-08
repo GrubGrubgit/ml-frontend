@@ -47,6 +47,8 @@ cpu_t cpu;
 
 /* ---- contract exports (frozen at P0; product adapter keeps these names) ---- */
 uint32_t ml_mem_ptr(void) { return (uint32_t)(uintptr_t)ml_mem; }
+void ml_ram_wr(uint32_t addr, uint8_t v){ MEM[addr & 0xFFFFFFu] = v; }
+uint8_t ml_ram_rd(uint32_t addr){ return MEM[addr & 0xFFFFFFu]; }
 
 void ml_pad_th(int port, unsigned t0, unsigned t1) {
   pump_pad_set(port, (uint8_t)t0, (uint8_t)t1);
