@@ -93,6 +93,9 @@ def main():
                 continue
             shutil.copy2(src_dir, WWW / src_dir.relative_to(REPO))
     shutil.copy2(wasm, WWW / "build" / "ml_spike.wasm")
+    gxw = REPO / "build" / "gx.wasm"
+    if gxw.is_file() and gxw.stat().st_size > 0:
+        shutil.copy2(gxw, WWW / "build" / "gx.wasm")
 
     (WWW / "PACKAGING.json").write_text(json.dumps({
         "version": ver, "git": git_sha(), "built": time.strftime("%Y-%m-%dT%H:%M:%S"),

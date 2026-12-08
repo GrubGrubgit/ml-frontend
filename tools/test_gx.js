@@ -43,6 +43,14 @@ function vhash(e) {
   for (let f = 401; f <= 460; f++) { b.e.gx_frame(); }
   const idle = vhash(b.e).hash;
   if (pushed === idle) fail("start-noop");
+  const c = await boot(ROMS[0], wasmPath);
+  for (let f = 1; f <= 300; f++) { c.e.gx_set_pad(0, 4095); c.e.gx_set_pad(1, 4095); c.e.gx_frame(); }
+  const soak = vhash(c.e).hash;
+  const d = await boot(ROMS[0], wasmPath);
+  for (let f = 1; f <= 300; f++) { d.e.gx_frame(); }
+  const idle300 = vhash(d.e).hash;
+  if (soak === idle300) fail('12bit-noop soak='+soak);
+  console.log('GX-12BIT soak='+soak+' idle300='+idle300);
   const an = a.e.gx_audio_update();
   if (an !== 735) fail("audio-n=" + an);
   console.log("GX-OK boot=0 hw=80 f120=" + traj[0] + " f400=" + traj[1] + " det=1 input=1 audio=" + an);
