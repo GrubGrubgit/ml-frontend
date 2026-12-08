@@ -6,6 +6,7 @@ const MIME = { ".html": "text/html", ".js": "text/javascript", ".wasm": "applica
   ".json": "application/json", ".png": "image/png" };
 http.createServer((q, s) => {
   const u = new URL(q.url, "http://x").pathname;
+  if (u === "/favicon.ico") { s.writeHead(204); s.end(); return; }
   if (u === "/testrom.md") {
     if (!ROM) { s.writeHead(500); s.end("no ML_ROM"); return; }
     s.writeHead(200, { "Content-Type": "application/octet-stream" });

@@ -8,3 +8,5 @@
 *.iso
 work/
 build/
+dist/
+android/build/

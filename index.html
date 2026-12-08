@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mutant League Hockey Web Port</title><link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="src/icons/icon-192.png">
+<style>
+[hidden]{display:none!important}
+button,select,input[type=range]{min-height:44px;font-size:16px}
+input[type=checkbox]{min-height:44px;width:44px}
+button{padding:10px 14px;margin:2px}
+:root{color-scheme:dark}
+button{background:#243;color:#eee;border:1px solid #6c6;border-radius:4px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled){background:#2e5a38}
+select,input[type=text],input[type=number],input[type=file],textarea{background:#111;color:#eee;border:1px solid #888;border-radius:4px}
+select{padding:8px 10px}
+option{background:#111;color:#eee}
+input[type=checkbox],input[type=radio]{accent-color:#6c6}
+input[type=range]{accent-color:#6c6}
+input::placeholder{color:#999}
+label,td,th,summary{color:#eee}
+details{background:#181818;border:1px solid #444;border-radius:4px;margin:6px 0;padding:4px 8px}
+summary{cursor:pointer;padding:8px;background:#223;font-size:16px;border-radius:4px}
+a{color:#8cf}
+:focus-visible{outline:2px solid #8f8;outline-offset:1px}
+#shellGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#shellGrid button{width:100%}
+.shellRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:6px 0}
+#shellStatus{background:#022;padding:8px;min-height:20px;white-space:pre-wrap}
+#logEl{background:#111;color:#9c9;font-size:12px;max-height:160px;overflow:auto;text-align:left;white-space:pre-wrap;padding:8px}
+#playCtn{background:#000;line-height:0;text-align:center}
+#touchCtn{margin:0 auto;max-width:700px}
+#padToast{background:#234;padding:8px;margin:4px 0}
+</style>
+</head>
+<body style="background:#111;color:#eee;font-family:monospace;max-width:700px;margin:0 auto;padding:12px">
+<div style="text-align:center;font-size:20px;font-weight:bold;color:#8f8;margin:2px 0 8px">MUTANT LEAGUE HOCKEY</div>
+<div style="text-align:center;font-size:12px;color:#999">native web port: lifted game code in wasm, WebGL video, synth audio. You supply your own ROM in-page.</div>
+<div id="statusEl">boot…</div>
+<div id="shellStatus">shell: stopped</div>
+<div id="padToast" hidden></div>
+<div class="shellRow">
+<label>game <select id="gameSel"><option value="MLH1">Hockey</option><option value="MLF1">Football</option></select></label>
+<button id="editorBtn">Editor</button>
+<button id="enhBtn">Enhancements</button>
+<span id="romStatus">ROM status: ?</span>
+</div>
+<button type="button" id="pickBtn" style="display:block;width:100%;background:#243;padding:16px;text-align:center;border:2px dashed #6c6;color:#eee;cursor:pointer">tap to pick ROM (.md/.bin/.gen)</button><input id="romInput" type="file" accept=".md,.bin,.gen" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden" aria-hidden="true" tabindex="-1">
+<div id="dropEl" style="margin-top:8px;padding:24px;text-align:center;border:2px dashed #666">…or drop ROM here</div>
+<div style="margin-top:8px"><button id="wipeBtn">wipe cache</button></div>
+<details><summary>Pack info (MLPK v1)</summary>
+<pre id="metaEl" style="white-space:pre-wrap;background:#222;padding:8px;min-height:60px">no ROM yet</pre>
+<div class="shellRow">
+<button id="packBuildBtn">Build pack</button>
+<button id="packSaveBtn">Save pack</button>
+<button id="packLoadBtn">Load pack</button>
+<button id="packBootBtn">Boot pack</button>
+</div>
+<div id="packInfo">no pack</div>
+</details>
+<h3>Video</h3>
+<div id="playCtn"><canvas id="gameCanvas" width="640" height="448" style="width:640px;height:448px"></canvas></div>
+<div id="touchCtn"></div>
+<div id="shellGrid">
+<button id="startBtn">Start</button>
+<button id="resetBtn">Reset</button>
+<button id="pauseBtn">Pause</button>
+<button id="stopBtn">Stop</button>
+</div>
+<div class="shellRow">
+<label>slot <select id="slotSel"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<button id="saveBtn">Save</button>
+<button id="loadBtn">Load</button>
+<button id="shotBtn">Shot</button>
+<button id="reportBtn">Report</button>
+</div>
+<div class="shellRow">
+<button id="fsBtn">Fullscreen</button>
+<button id="installBtn" hidden>Install</button>
+</div>
+<details id="moviesCtn"><summary>Movies and replays</summary>
+<p style="font-size:14px">Movie records while you play - Movie export saves it. Reset restarts instantly. Start begins play (tap = audio unlock). R Play replays a loaded movie; R Stop returns to live play; Record reboots for a new take.</p>
+<div class="shellRow">
+<button id="movieBtn">Movie export</button>
+<button id="movieLoadBtn">Movie import</button>
+<input id="movieInput" type="file" accept=".json,application/json" hidden>
+</div>
+<div class="shellRow">
+<button id="rPlayBtn">R Play</button>
+<button id="rStopBtn">R Stop</button>
+<button id="recBtn">Record</button>
+</div>
+<div id="movieInfo">no movie</div>
+</details>
+<details id="settingsCtn"><summary>Settings</summary>
+<div class="shellRow"><b>Audio</b>
+<label>vol <input id="volumeInput" type="range" min="0" max="100" value="80" style="width:140px"></label>
+<button id="muteBtn">Mute</button>
+</div>
+<div class="shellRow"><b>Video</b>
+<label>scale <select id="scaleSel"><option value="integer">Integer</option><option value="fit">Fit</option><option value="fill">Fill</option><option value="stretch">Stretch</option></select></label>
+<label>filter <select id="filterSel"><option value="nearest">Nearest</option><option value="bilinear">Bilinear</option></select></label>
+</div>
+<div class="shellRow"><b>Engine</b><span>wasm (lifted game code)</span></div>
+<div class="shellRow"><b>Controls</b>
+<label><input id="swapABInput" type="checkbox"> Swap A/B</label>
+<label><input id="swapXYInput" type="checkbox"> Swap X/Y</label>
+</div>
+<div id="keyRemapCtn"></div>
+<div id="padRemapCtn"></div>
+<div class="shellRow"><b>Touch</b>
+<label><input id="touchInput" type="checkbox"> Touch pad</label>
+<label>size <input id="touchSizeInput" type="range" min="0.75" max="1.5" step="0.25" value="1"></label>
+<label>opacity <input id="touchOpacityInput" type="range" min="0.2" max="1" step="0.1" value="1"></label>
+</div>
+</details>
+<details id="tweaksCtn"><summary>Tweaks (verified map only)</summary>
+<div id="tweakList">loading…</div>
+</details>
+<div id="editorCtn" hidden>
+<hr>
+<h3>Editor (placeholder)</h3>
+<div id="edStub"></div>
+</div>
+<div id="enhCtn" hidden>
+<hr>
+<h3>Enhancements (placeholder)</h3>
+<div id="enhStub"></div>
+</div>
+<pre id="logEl">log…</pre>
+<script>
+var INAPP = location.search.indexOf("inapp=1") >= 0; window.__INAPP = INAPP; if (INAPP) {
+  if ("serviceWorker" in navigator) {
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); setTimeout(function () { location.reload(); }, 500); }).catch(function () {});
+    } else {
+      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {});
+      if (window.caches) { caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {}); }
+    }
+  }
+} else if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function (e) {
+      console.log("[ML] sw: " + e);
+    });
+  });
+}
+</script>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

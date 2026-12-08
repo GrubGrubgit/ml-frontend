@@ -10,7 +10,7 @@ export const PREF_DEFAULTS = Object.freeze({
   keymap1: null, keymap2: null, padmap: null,
   swapAB: false, swapXY: false, assign: {},
 });
-const SCALES = ["integer", "fit", "fill"];
+const SCALES = ["integer", "fit", "fill", "stretch"];
 const FILTERS = ["nearest", "bilinear"];
 export function loadPrefs() {
   let p = {};
