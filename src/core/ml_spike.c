@@ -89,13 +89,16 @@ uint64_t ml_hash(void) {
   return h;
 }
 
+__attribute__((import_module("env"), import_name("ml_frame"))) void ml_frame(long f);
+static void ml_vblank(void){ ml_frame((long)pump_frame); F_13f96_vblank_handler(); }
+
 void ml_boot(uint32_t frames) {
   MEM = ml_mem;
   memset(&cpu, 0, sizeof cpu);
   cpu.A[7] = RD32(0);
   cpu.SR = 0x2700;
   pump_enabled = 1;
-  pump_vblank_fn = F_13f96_vblank_handler;
+  pump_vblank_fn = ml_vblank;
   pump_frame_limit = (long)frames;
   pump_jb_set = 1;
   F_200_reset();
@@ -137,6 +140,8 @@ void ml_present(void) {
       ml_fb[y * ML_FBW + x] = px;
     }
 }
+
+long ml_frame_no(void){ return pump_frame; }
 
 void ml_audio_fill(void) {
   static uint64_t aprev = 0;

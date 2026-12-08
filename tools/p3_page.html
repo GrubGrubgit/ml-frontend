@@ -1,0 +1,228 @@
+<!doctype html><meta charset="utf-8"><title>ML-P3-BOOTING</title>
+<style>body{text-align:left;font-family:monospace;background:#111;color:#ddd}
+#wrap{display:flex;gap:12px;flex-wrap:wrap}#cv{background:#000;image-rendering:pixelated}
+#panel{max-width:340px;font-size:12px}#panel label{display:block;margin:4px 0}
+#status{white-space:pre-wrap;font-size:12px}.ok{color:#8f8}.bad{color:#f88}
+button{font-family:monospace}</style>
+<div id="wrap"><div><canvas id="cv" width="640" height="448"></canvas><div id="status">booting...</div></div>
+<div id="panel"><h3>ML P3 input + settings</h3>
+<div><label>ROM: <input type="file" id="romPick" accept=".md,.bin,.gen"></label></div>
+<div><label>Scale <select id="sScale"><option value="integer">integer</option><option value="fit">fit</option><option value="fill">fill</option></select></label></div>
+<div><label>Filter <select id="sFilter"><option value="nearest">nearest</option><option value="bilinear">bilinear</option></select></label></div>
+<div><label>Volume <input type="range" id="sVol" min="0" max="1" step="0.05"></label></div>
+<div><label><input type="checkbox" id="sMute"> muted</label></div>
+<div><label><input type="checkbox" id="sTouch"> touch pad</label></div>
+<div id="pads"><h4>Gamepads</h4><div id="padList">none</div></div>
+<div id="remap"><h4>Remap (click, then press key)</h4><div id="mapList"></div></div>
+<div><button id="bReset">Reset prefs</button> <button id="bReboot">Reboot game</button></div>
+</div></div>
+<script type="module">
+import { DualPadBus, ML_LIVE_MASK } from "../src/input/bus.js";
+import { attachKeyboardPort, cleanKeymap, KEYMAP_P1_DEFAULT, KEYMAP_P2_DEFAULT, ML_BUTTONS } from "../src/input/keyboard.js";
+import { attachGamepads, pollGamepad, cleanPadmap, DEFAULT_PADMAP } from "../src/input/gamepad.js";
+import { mountTouch } from "../src/input/touch.js";
+import { AgentPads } from "../src/input/agent.js";
+import { loadPrefs, savePrefs } from "../src/ui/prefs.js";
+import { MLGameHost } from "../src/host.js";
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status"), cv = $("cv"), cx = cv.getContext("2d");
+const errs = [];
+window.addEventListener("error", (e) => { errs.push(String((e && e.message) || e)); });
+const q = new URLSearchParams(location.search);
+const AUTO = q.get("auto") === "1";
+let prefs = loadPrefs();
+const dual = new DualPadBus();
+const host = new MLGameHost();
+const agent = new AgentPads(dual, host);
+let touchCtl = null, kbDetach1 = null, kbDetach2 = null, padDetach = null;
+let audioCtx = null, gainNode = null, audioCursor = 0;
+function applyScale() {
+  let w = 640, h = 448;
+  if (prefs.scale === "fill") { w = window.innerWidth - 380; h = window.innerHeight - 40; }
+  else if (prefs.scale === "fit") { const s = Math.min((window.innerWidth - 380) / 320, (window.innerHeight - 40) / 224); w = Math.floor(320 * s); h = Math.floor(224 * s); }
+  else { const s = Math.max(1, Math.floor(Math.min((window.innerWidth - 380) / 320, (window.innerHeight - 40) / 224))); w = 320 * s; h = 224 * s; }
+  cv.width = Math.max(320, w); cv.height = Math.max(224, h);
+  cx.imageSmoothingEnabled = (prefs.filter === "bilinear");
+}
+function wireInputs() {
+  if (kbDetach1) kbDetach1();
+  if (kbDetach2) kbDetach2();
+  if (padDetach) padDetach();
+  if (touchCtl) { touchCtl.unmount(); touchCtl = null; }
+  kbDetach1 = attachKeyboardPort(dual.p1, () => prefs.keymap1);
+  kbDetach2 = attachKeyboardPort(dual.p2, () => prefs.keymap2);
+  padDetach = attachGamepads(dual, { map: prefs.padmap, swapAB: prefs.swapAB, swapXY: prefs.swapXY,
+    getAssign: () => prefs.assign, onDevices: renderPads });
+  if (prefs.touch && !AUTO) touchCtl = mountTouch(dual.p1, document.body, { size: prefs.touchSize, opacity: prefs.touchOpacity });
+}
+function renderPads(devs) {
+  const el = $("padList");
+  if (!devs || !devs.length) { el.textContent = "none"; return; }
+  el.innerHTML = "";
+  for (const d of devs) {
+    const row = document.createElement("div");
+    row.textContent = d.id.slice(0, 28) + " "; 
+    const sel = document.createElement("select");
+    const cur = (d.id in prefs.assign) ? prefs.assign[d.id] : (d.index === 0 ? 0 : (d.index === 1 ? 1 : -1));
+    const opts = [["-1", "off"], ["0", "P1"], ["1", "P2"]];
+    for (const o of opts) {
+      const op = document.createElement("option");
+      op.value = o[0]; op.textContent = o[1];
+      if (String(cur) === o[0]) op.selected = true;
+      sel.appendChild(op);
+    }
+    sel.addEventListener("change", () => { prefs.assign[d.id] = parseInt(sel.value, 10); prefs = savePrefs(prefs); });
+    row.appendChild(sel);
+    el.appendChild(row);
+  }
+}
+function renderRemap() {
+  const el = $("mapList");
+  el.innerHTML = "";
+  const ports = [["keymap1", "P1", 0], ["keymap2", "P2", 1]];
+  for (const pt of ports) {
+    const h = document.createElement("div");
+    h.textContent = pt[1];
+    el.appendChild(h);
+    for (const b of ML_BUTTONS) {
+      const codes = Object.keys(prefs[pt[0]]).filter((k) => prefs[pt[0]][k] === b.mask);
+      const btn = document.createElement("button");
+      btn.textContent = b.label + ":" + (codes.join("+") || "?");
+      btn.addEventListener("click", () => {
+        btn.textContent = b.label + ":...";
+        const once = (e) => {
+          e.preventDefault();
+          window.removeEventListener("keydown", once, true);
+          const m = Object.assign({}, prefs[pt[0]]);
+          for (const k of Object.keys(m)) if (m[k] === b.mask) delete m[k];
+          m[e.code] = b.mask;
+          prefs[pt[0]] = cleanKeymap(m, pt[2] === 1 ? KEYMAP_P2_DEFAULT : KEYMAP_P1_DEFAULT);
+          prefs = savePrefs(prefs);
+          renderRemap();
+        };
+        window.addEventListener("keydown", once, true);
+      });
+      el.appendChild(btn);
+    }
+  }
+}
+function syncPanel() {
+  $("sScale").value = prefs.scale;
+  $("sFilter").value = prefs.filter;
+  $("sVol").value = prefs.volume;
+  $("sMute").checked = prefs.muted;
+  $("sTouch").checked = prefs.touch;
+  applyScale(); renderRemap();
+}
+$("sScale").addEventListener("change", () => { prefs.scale = $("sScale").value; prefs = savePrefs(prefs); applyScale(); });
+$("sFilter").addEventListener("change", () => { prefs.filter = $("sFilter").value; prefs = savePrefs(prefs); applyScale(); });
+$("sVol").addEventListener("input", () => { prefs.volume = Number($("sVol").value); prefs = savePrefs(prefs); if (gainNode) gainNode.gain.value = prefs.muted ? 0 : prefs.volume; });
+$("sMute").addEventListener("change", () => { prefs.muted = $("sMute").checked; prefs = savePrefs(prefs); if (gainNode) gainNode.gain.value = prefs.muted ? 0 : prefs.volume; });
+$("sTouch").addEventListener("change", () => { prefs.touch = $("sTouch").checked; prefs = savePrefs(prefs); wireInputs(); });
+$("bReset").addEventListener("click", () => { try { localStorage.removeItem("ml-prefs-v1"); } catch (e) {} prefs = loadPrefs(); syncPanel(); wireInputs(); });
+$("bReboot").addEventListener("click", () => { bootGame(window._romBytes); });
+function ensureAudio() {
+  if (audioCtx) return true;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = prefs.muted ? 0 : prefs.volume;
+    gainNode.connect(audioCtx.destination);
+    audioCursor = audioCtx.currentTime + 0.05;
+    return true;
+  } catch (e) { return false; }
+}
+const off = document.createElement("canvas");
+off.width = 320; off.height = 224;
+const offCx = off.getContext("2d");
+async function bootGame(romBytes) {
+  window._romBytes = romBytes;
+  const wasm = await (await fetch("/build/ml_spike.wasm")).arrayBuffer();
+  await host.spawn(wasm, romBytes);
+  statusEl.textContent = "running frame=" + host.frame() + " hash=" + host.hash();
+}
+let frames = 0, t0 = performance.now();
+async function loop() {
+  try {
+    const ms = dual.masks();
+    await host.go(1, ms[0] & ML_LIVE_MASK, ms[1] & ML_LIVE_MASK);
+    const fb = host.videoBytes();
+    offCx.putImageData(new ImageData(new Uint8ClampedArray(fb), 320, 224), 0, 0);
+    cx.imageSmoothingEnabled = (prefs.filter === "bilinear");
+    cx.drawImage(off, 0, 0, cv.width, cv.height);
+    if (ensureAudio()) {
+      const smp = host.audioFrame();
+      const buf = audioCtx.createBuffer(1, smp.length, 44100);
+      buf.getChannelData(0).set(smp);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(gainNode);
+      if (audioCursor < audioCtx.currentTime) audioCursor = audioCtx.currentTime + 0.02;
+      src.start(audioCursor);
+      audioCursor += smp.length / 44100;
+    }
+    frames++;
+    if (frames % 60 === 0) {
+      const fps = Math.round(frames * 1000 / (performance.now() - t0));
+      statusEl.textContent = "frame=" + host.frame() + " hash=" + host.hash() + " fps=" + fps;
+    }
+  } catch (e) { statusEl.textContent = "LOOP-FAIL " + e; }
+  requestAnimationFrame(loop);
+}
+window.ML = { host, dual, agent, prefs: () => prefs };
+async function auto() {
+  try {
+    const rom = new Uint8Array(await (await fetch("/testrom.md")).arrayBuffer());
+    const wasm = await (await fetch("/build/ml_spike.wasm")).arrayBuffer();
+    const S = 128, R = 8, B = 32;
+    const script = (f) => { let m = 0; if (f >= 10 && f < 30) m = S; else if (f >= 120 && f < 200) m = R; else if (f >= 200 && f < 230) m = R | B; return [m, 0]; };
+    async function runOnce() {
+      await host.spawn(wasm, rom);
+      for (let f = 0; f < 300; f++) { const s = script(f); await host.go(1, s[0], s[1]); }
+      let pk = 0;
+      return { h: host.hash(), pk };
+    }
+    await runOnce();
+    const h1 = host.hash();
+    const log1 = host.save();
+    await runOnce();
+    const h2 = host.hash();
+    if (h1 !== h2) { document.title = "ML-P3-FAIL hash " + h1 + " vs " + h2; return; }
+    const f0 = host.frame();
+    await host.load(log1);
+    if (host.frame() !== f0 || host.hash() !== h1) { document.title = "ML-P3-FAIL replay"; return; }
+    const p0 = JSON.stringify(prefs);
+    prefs.volume = 0.33;
+    prefs = savePrefs(prefs);
+    const p1 = loadPrefs();
+    if (p1.volume !== 0.33) { document.title = "ML-P3-FAIL prefs"; return; }
+    prefs = loadPrefs();
+    try { const g = pollGamepad(null, {}); if (g.length !== 0) throw new Error("pad"); } catch (e) { document.title = "ML-P3-FAIL padpure"; return; }
+    const fb = host.videoBytes();
+    let nz = 0;
+    for (let i = 0; i < fb.length; i += 4) if (fb[i] | fb[i+1] | fb[i+2]) nz++;
+    if (nz < 1000) { document.title = "ML-P3-FAIL fb " + nz; return; }
+    if (errs.length) { document.title = "ML-P3-FAIL console " + errs[0].slice(0, 60); return; }
+    document.title = "ML-P3-READY " + h1;
+    statusEl.textContent = "READY " + h1;
+  } catch (e) { document.title = "ML-P3-FAIL " + String((e && e.message) || e).slice(0, 80); }
+}
+(async () => {
+  wireInputs();
+  syncPanel();
+  window.addEventListener("resize", applyScale);
+  if (AUTO) { await auto(); return; }
+  try {
+    const rom = new Uint8Array(await (await fetch("/testrom.md")).arrayBuffer());
+    await bootGame(rom);
+    requestAnimationFrame(loop);
+  } catch (e) { statusEl.textContent = "pick a ROM file (or serve /testrom.md): " + e; }
+  $("romPick").addEventListener("change", async () => {
+    const f = $("romPick").files[0];
+    if (!f) return;
+    await bootGame(new Uint8Array(await f.arrayBuffer()));
+    requestAnimationFrame(loop);
+  });
+})();
+</script>

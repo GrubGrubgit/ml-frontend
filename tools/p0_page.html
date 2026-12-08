@@ -8,7 +8,7 @@
     const wasm = await res[0].arrayBuffer();
     const rom = new Uint8Array(await res[1].arrayBuffer());
     const inst = (await WebAssembly.instantiate(wasm, {
-      env: { ml_exit() { const e = new Error("ml_exit"); e.mlExit = true; throw e; } },
+      env: { ml_exit() { const e = new Error("ml_exit"); e.mlExit = true; throw e; }, ml_frame(f) {} },
     })).instance;
     const e = inst.exports;
     new Uint8Array(e.memory.buffer).set(rom, e.ml_mem_ptr());
