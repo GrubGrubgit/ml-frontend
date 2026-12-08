@@ -10,3 +10,4 @@ work/
 build/
 dist/
 android/build/
+android/release/

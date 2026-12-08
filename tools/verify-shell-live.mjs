@@ -14,10 +14,15 @@ var PORT = parseInt(process.env.WDPORT || "9517", 10);
 if (!ROM) { console.log("LIVE-FAIL no ML_ROM"); process.exit(1); }
 var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 async function api(method, path, body) {
+  var ctl = new AbortController();
+  var to = setTimeout(function () { ctl.abort(); }, 30000);
+  try {
   var r = await fetch("http://127.0.0.1:" + PORT + path, {
     method: method, headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body)
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: ctl.signal
   });
+  } finally { clearTimeout(to); }
   var j = await r.json();
   if (j.status || (j.value && j.value.error)) throw new Error("wd-status:" + (j.status || j.value.error) + " " + JSON.stringify(j.value).slice(0, 200));
   return j.value;

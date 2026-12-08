@@ -19,7 +19,7 @@ echo "app version: $VER_TAG ($VER_CODE) sw: $VER"
 rm -rf android/build/www android/build/gen android/build/classes android/build/dex android/build/base.apk
 mkdir -p android/build/www android/build/gen android/build/classes android/build/dex android/release
 cp -r dist/www android/build/www
-aapt2 compile --dir "$ANDROOT/res" -o android/build/compiled.zip
+aapt2 compile --no-crunch --dir "$ANDROOT/res" -o android/build/compiled.zip
 aapt2 link -o android/build/base.apk -I "$AJAR" --manifest "$ANDROOT/AndroidManifest.xml" --java android/build/gen -A android/build/www --min-sdk-version 29 --target-sdk-version 36 --version-name "$VER_TAG" --version-code "$VER_CODE" android/build/compiled.zip
 find "$ANDROOT/src" -name "*.java" > android/build/srcs.txt
 RJAVA=$(find android/build/gen -name R.java)
