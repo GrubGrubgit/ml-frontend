@@ -43,6 +43,7 @@ uint8_t *MEM;
 cpu_t cpu;
 
 #include "mega.c"
+#include <vdp_render.h>
 
 /* ---- contract exports (frozen at P0; product adapter keeps these names) ---- */
 uint32_t ml_mem_ptr(void) { return (uint32_t)(uintptr_t)ml_mem; }
@@ -100,12 +101,41 @@ void ml_boot(uint32_t frames) {
   F_200_reset();
 }
 
+
 void ml_present(void) {
-  uint8_t fr = (uint8_t)(pump_frame & 0xFFu);
-  for (uint32_t i = 0; i < (uint32_t)(ML_FBW * ML_FBH); i++) {
-    uint8_t v = (uint8_t)(pump_vram[i & 0xFFFFu] + pump_cram[(i >> 3) & 0x7Fu] + fr + (i & 0xFFu));
-    ml_fb[i] = 0xFF000000u | ((uint32_t)v * 0x010101u);
+  vdp_state s;
+  memset(&s, 0, sizeof s);
+  s.vram = pump_vram; s.vram_len = 0x10000u;
+  static uint8_t le_cram[0x80], le_vsram[0x50];
+  for (int i = 0; i < 0x40; i++) {
+    le_cram[i*2] = pump_cram[i*2+1];
+    le_cram[i*2+1] = pump_cram[i*2];
   }
+  for (int i = 0; i < 0x28; i++) {
+    le_vsram[i*2] = pump_vsram[i*2+1];
+    le_vsram[i*2+1] = pump_vsram[i*2];
+  }
+  s.cram_bytes = le_cram;
+  s.vsram_bytes = le_vsram; s.vsram_words = 40;
+  for (int i = 0; i < 24; i++) s.regs[i] = (uint8_t)(vdp_reg[i] & 0xFFu);
+  s.hsmode_ovr = -1; s.vsa_ovr = -1; s.vsb_ovr = -1; s.ha_ovr = -1;
+  s.hb_ovr = -1;
+  s.nowin = 0; s.only = 15;
+  vdp_pal pal;
+  vdp_build_pal(&s, &pal);
+  static uint8_t rgb[224][320][3];
+  int W = vdp_render(&s, &pal, &rgb[0][0][0]);
+  int x0 = (ML_FBW - W) / 2;
+  for (int y = 0; y < ML_FBH; y++)
+    for (int x = 0; x < ML_FBW; x++) {
+      uint32_t px;
+      if (x < x0 || x >= x0 + W) px = 0xFF000000u;
+      else {
+        uint8_t *t = rgb[y][x - x0];
+        px = 0xFF000000u | ((uint32_t)t[0] << 16) | ((uint32_t)t[1] << 8) | t[2];
+      }
+      ml_fb[y * ML_FBW + x] = px;
+    }
 }
 
 void ml_audio_fill(void) {
