@@ -12,6 +12,7 @@ import { buildMLPK, verifyMLPK } from "./pack/mlpk.js";
 import { savePack, loadPack, saveSlot, loadSlot, wipeAll } from "./pack/store.js";
 import { makeMovie, parseMovie, replayMovie } from "./input/movie.js";
 import { applyTweaks, buildTweaksPanel } from "./ui/tweaks.js";
+import { openDebug, debugCheckBreak } from "./ui/debug.js";
 import { HOCKEY_MAP, HOCKEY_STATE } from "./cheats/hockey.js";
 import { makeLog, fmtStatus, toast, wirePadToasts } from "./ui/shell.js";
 import { createRenderer } from "./video/renderer.js";
@@ -227,6 +228,8 @@ function loop() {
           updateStatus();
         }
         statusEl.textContent = "frame=" + host.frame() + " hash=" + host.hash();
+        var dbreak = debugCheckBreak(host);
+        if (dbreak) { paused = true; $("pauseBtn").textContent = "Resume"; log("debug break: " + dbreak + " at frame " + host.frame()); updateStatus(); }
       } catch (e) {
         statusEl.textContent = "LOOP-FAIL " + e.message;
         log("loop fail: " + e.message);
@@ -619,6 +622,7 @@ async function auto() {
   } catch (e) { document.title = "ML-P5-FAIL " + String((e && e.message) || e).slice(0, 80); }
 }
 (async function () {
+  openDebug(host, $("debugPanel"));
   buildTweaksPanel($("tweakList"), null, HOCKEY_STATE, HOCKEY_MAP, function () { return host.inst ? host.inst.exports : null; });
   wireShell();
   wireInputs();

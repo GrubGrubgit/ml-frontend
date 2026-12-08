@@ -3,7 +3,10 @@
 // gamepad slices); engine step reads both masks, so devices combine instead
 // of fighting. 12-bit ML mask: bit0 Up, bit1 Down, bit2 Left, bit3 Right,
 // bit4 A, bit5 B, bit6 C, bit7 Start, bit8 X, bit9 Y, bit10 Z, bit11 Mode.
-// Only the low 8 are live: the lift pad model (engine/runtime.h pump_pad_rd)
+// All 12 are live: base phases carry U/D/L/R/A/B/C/Start and the 6-button
+// extended TH-dance phase carries X/Y/Z/Mode (engine/runtime.h pump_pad_rd,
+// fork-exact vs BlastEm io.c IO_GAMEPAD6; hockey is a 3-button game so the
+// game never queries the extra phase, but the path is live end to end).: the lift pad model (engine/runtime.h pump_pad_rd)
 // delivers the 3-button base phases; extended TH-dance reads return fixed
 // values, so X/Y/Z/Mode bits are reserved 0 (recorded deviation, SPEC P3).
 // (t0,t1) latch bytes for pump_pad_set: t0 = Up01/Down02/A10/Start20,
@@ -11,7 +14,16 @@
 export const ML_UP = 1, ML_DOWN = 2, ML_LEFT = 4, ML_RIGHT = 8;
 export const ML_A = 16, ML_B = 32, ML_C = 64, ML_START = 128;
 export const ML_X = 256, ML_Y = 512, ML_Z = 1024, ML_MODE = 2048;
-export const ML_LIVE_MASK = 255;
+export const ML_LIVE_MASK = 4095;
+export function mlToExtra(m) {
+  m &= ML_LIVE_MASK;
+  let e = 0;
+  if (m & ML_Z) e |= 1;
+  if (m & ML_Y) e |= 2;
+  if (m & ML_X) e |= 4;
+  if (m & ML_MODE) e |= 8;
+  return e;
+}
 export function mlToT0T1(m) {
   m &= ML_LIVE_MASK;
   let t0 = 0, t1 = 0;

@@ -6,7 +6,7 @@
 // its assigned port bus. Default: device index 0 -> P1, 1 -> P2, rest off.
 // swapAB/swapXY un-swap 8bitdo-style exchanged face buttons (both default
 // false = unchanged path).
-import { ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START } from "./bus.js";
+import { ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START, ML_X, ML_Y, ML_Z, ML_MODE } from "./bus.js";
 export const DEFAULT_PADMAP = Object.freeze({
   a: [0], b: [1], c: [2], x: [3], y: [4], z: [5],
   start: [9], mode: [8], up: [12], down: [13], left: [14], right: [15],
@@ -39,6 +39,10 @@ export function maskForButtons(pressed, map, swapAB, swapXY) {
   if (has(map.a)) m |= ML_A;
   if (has(map.b)) m |= ML_B;
   if (has(map.c)) m |= ML_C;
+  if (has(map.x)) m |= ML_X;
+  if (has(map.y)) m |= ML_Y;
+  if (has(map.z)) m |= ML_Z;
+  if (has(map.mode)) m |= ML_MODE;
   if (has(map.start)) m |= ML_START;
   if (has(map.up)) m |= ML_UP;
   if (has(map.down)) m |= ML_DOWN;

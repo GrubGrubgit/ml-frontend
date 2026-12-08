@@ -4,7 +4,7 @@
 // Genesis bits: cross = U/D/L/R, round A/B/C + STA (start) + SEL (mode).
 // Mounts on P1 by default; usable while P2 is on BT/keyboard. ASCII labels
 // (no glyph escapes) keep the file bridge-safe.
-import { ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START, ML_MODE } from "./bus.js";
+import { ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START, ML_X, ML_Y, ML_Z, ML_MODE } from "./bus.js";
 export function mountTouch(padBus, parent, opts) {
   opts = opts || {};
   var tsize = Number(opts.size);
@@ -71,13 +71,16 @@ export function mountTouch(padBus, parent, opts) {
   const BTN = "min(" + (17 * tsize) + "vw," + Math.round(74 * tsize) + "px)";
   const els = {};
   const defs = [
+    ["x", "X", ML_X, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", mid],
+    ["y", "Y", ML_Y, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", mid],
+    ["z", "Z", ML_Z, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", mid],
     ["sel", "M", ML_MODE, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:40px;border-radius:20px;font:bold 12px monospace;", mid],
     ["start", "S", ML_START, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:40px;border-radius:20px;font:bold 12px monospace;", mid],
     ["c", "C", ML_C, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", right],
     ["b", "B", ML_B, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", right],
     ["a", "A", ML_A, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", right]
   ];
-  const bits = { up: ML_UP, down: ML_DOWN, left: ML_LEFT, right: ML_RIGHT, sel: ML_MODE, start: ML_START, c: ML_C, b: ML_B, a: ML_A };
+  const bits = { up: ML_UP, down: ML_DOWN, left: ML_LEFT, right: ML_RIGHT, sel: ML_MODE, start: ML_START, c: ML_C, b: ML_B, a: ML_A, x: ML_X, y: ML_Y, z: ML_Z };
   for (const d of defs) {
     const el = mkBtn(d[0], d[1], d[2], d[3]);
     el.setAttribute("data-btn", d[0]);

@@ -17,12 +17,31 @@ export function decodePads(b64) {
   for (let i = 0; i < s.length; i += 2) o.push([s.charCodeAt(i) & 255, s.charCodeAt(i + 1) & 255]);
   return o;
 }
+export function encodePads2(pairs) {
+  const n = pairs.length;
+  const b = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const a = pairs[i][0] & 4095, c = pairs[i][1] & 4095;
+    b[i * 4] = a & 255; b[i * 4 + 1] = (a >> 8) & 15;
+    b[i * 4 + 2] = c & 255; b[i * 4 + 3] = (c >> 8) & 15;
+  }
+  let t = "";
+  for (let i = 0; i < b.length; i++) t += String.fromCharCode(b[i]);
+  return btoa(t);
+}
+export function decodePads2(b64) {
+  const s = atob(String(b64));
+  if (s.length % 4) throw new Error("movie-length");
+  const o = [];
+  for (let i = 0; i < s.length; i += 4) o.push([(s.charCodeAt(i) | (s.charCodeAt(i + 1) << 8)) & 4095, (s.charCodeAt(i + 2) | (s.charCodeAt(i + 3) << 8)) & 4095]);
+  return o;
+}
 export function makeMovie(pairs, game, anchorHash) {
-  return { app: "ml-movie", v: 1, game: game === "MLF1" ? "MLF1" : "MLH1", frame: pairs.length, anchorHash: anchorHash != null ? String(anchorHash) : null, pads: encodePads(pairs) };
+  return { app: "ml-movie", v: 2, game: game === "MLF1" ? "MLF1" : "MLH1", frame: pairs.length, anchorHash: anchorHash != null ? String(anchorHash) : null, pads: encodePads2(pairs) };
 }
 export function parseMovie(o) {
-  if (!o || o.app !== "ml-movie" || o.v !== 1) throw new Error("movie-format");
-  const pairs = decodePads(o.pads);
+  if (!o || o.app !== "ml-movie" || (o.v !== 1 && o.v !== 2)) throw new Error("movie-format");
+  const pairs = o.v === 2 ? decodePads2(o.pads) : decodePads(o.pads);
   if (pairs.length !== o.frame) throw new Error("movie-length");
   if (!pairs.length) throw new Error("movie-empty");
   return { pairs, frame: o.frame, game: o.game === "MLF1" ? "MLF1" : "MLH1", anchorHash: o.anchorHash != null ? String(o.anchorHash) : null };

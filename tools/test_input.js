@@ -1,6 +1,6 @@
 // P3 node gate: pure unit tests for input mapping + prefs (no wasm, no DOM).
 // Run: node tools/test_input.js
-import { PadBus, DualPadBus, mlToT0T1, ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START } from "../src/input/bus.js";
+import { PadBus, DualPadBus, mlToT0T1, mlToExtra, ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START, ML_X, ML_Y, ML_Z, ML_MODE, ML_LIVE_MASK } from "../src/input/bus.js";
 import { cleanKeymap, KEYMAP_P1_DEFAULT, KEYMAP_P2_DEFAULT } from "../src/input/keyboard.js";
 import { pollGamepad, maskForButtons, cleanPadmap, DEFAULT_PADMAP } from "../src/input/gamepad.js";
 let fails = 0;
@@ -60,6 +60,20 @@ const check = (n, ok, info) => { console.log((ok ? "PASS" : "FAIL") + " " + n + 
   const ms = maskForButtons([false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false], DEFAULT_PADMAP, true, false);
   check("pad-swapAB", ms === ML_A);
   check("padmap-clean", cleanPadmap({ a: [0], b: [99] }).b.length > 0);
+}
+// 6-button live path
+{
+  check("live12", ML_LIVE_MASK === 4095);
+  check("extra-x", mlToExtra(ML_X) === 4);
+  check("extra-y", mlToExtra(ML_Y) === 2);
+  check("extra-z", mlToExtra(ML_Z) === 1);
+  check("extra-mode", mlToExtra(ML_MODE) === 8);
+  check("extra-all", mlToExtra(ML_X | ML_Y | ML_Z | ML_MODE) === 15);
+  check("extra-base0", mlToExtra(ML_A | ML_START) === 0);
+  check("kb-x", KEYMAP_P1_DEFAULT.KeyQ === ML_X && KEYMAP_P2_DEFAULT.KeyY === ML_X);
+  check("kb-ymode", KEYMAP_P1_DEFAULT.KeyT === ML_MODE && KEYMAP_P2_DEFAULT.KeyB === ML_MODE);
+  const mx = maskForButtons([false, false, false, true, true, true, false, false, true, false, false, false, false, false, false, false], DEFAULT_PADMAP, false, false);
+  check("pad-xyzmode", mx === (ML_X | ML_Y | ML_Z | ML_MODE), mx.toString(16));
 }
 if (fails) { console.error("FAIL " + fails); process.exit(1); }
 console.log("INPUT-OK");

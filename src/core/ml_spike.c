@@ -53,6 +53,9 @@ uint8_t ml_ram_rd(uint32_t addr){ return MEM[addr & 0xFFFFFFu]; }
 void ml_pad_th(int port, unsigned t0, unsigned t1) {
   pump_pad_set(port, (uint8_t)t0, (uint8_t)t1);
 }
+void ml_pad_th6(int port, unsigned t0, unsigned t1, unsigned ex) {
+  pump_pad_set6(port, (uint8_t)t0, (uint8_t)t1, (uint8_t)ex);
+}
 
 #define ML_FBW 320
 #define ML_FBH 224

@@ -8,7 +8,7 @@
 // apply to the upcoming frame, and are recorded per consumed edge.
 // Save/load is replay by determinism: pad log + frame count; restore =
 // fresh spawn + fast-forward with post-restore hash check. No stack capture.
-import { mlToT0T1 } from "./input/bus.js";
+import { mlToT0T1, mlToExtra } from "./input/bus.js";
 const FBW = 320, FBH = 224, VBYTES = FBW * FBH * 4, PCMN = 735;
 export function MLGameHost() {
   this.inst = null;
@@ -110,11 +110,19 @@ MLGameHost.prototype.go = async function (n, pad1, pad2) {
   const hashes = [];
   const t = mlToT0T1(pad1 | 0);
   const u = mlToT0T1(pad2 | 0);
+  const ex1 = mlToExtra(pad1 | 0);
+  const ex2 = mlToExtra(pad2 | 0);
+  const th6 = (typeof this.inst.exports.ml_pad_th6 === "function");
   for (let i = 0; i < n; i++) {
     const e = await this.nextEdge();
-    this.inst.exports.ml_pad_th(0, t[0], t[1]);
-    this.inst.exports.ml_pad_th(1, u[0], u[1]);
-    this.padLog.push([(pad1 | 0) & 255, (pad2 | 0) & 255]);
+    if (th6) {
+      this.inst.exports.ml_pad_th6(0, t[0], t[1], ex1);
+      this.inst.exports.ml_pad_th6(1, u[0], u[1], ex2);
+    } else {
+      this.inst.exports.ml_pad_th(0, t[0], t[1]);
+      this.inst.exports.ml_pad_th(1, u[0], u[1]);
+    }
+    this.padLog.push([(pad1 | 0) & 4095, (pad2 | 0) & 4095]);
     this.curVideo = e.vd;
     this.curAudio = e.ab;
     this.curHash = e.h;
