@@ -112,6 +112,7 @@ MLGameHost.prototype.go = async function (n, pad1, pad2) {
   const u = mlToT0T1(pad2 | 0);
   const ex1 = mlToExtra(pad1 | 0);
   const ex2 = mlToExtra(pad2 | 0);
+  if (!this.inst) throw new Error("no-inst");
   const th6 = (typeof this.inst.exports.ml_pad_th6 === "function");
   for (let i = 0; i < n; i++) {
     const e = await this.nextEdge();

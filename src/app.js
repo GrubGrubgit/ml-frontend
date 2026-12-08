@@ -207,6 +207,7 @@ function presentFrame() {
   }
 }
 function loop() {
+  requestAnimationFrame(loop);
   if (!running) return;
   if (!paused && !replayPaused) {
     (async function () {
@@ -242,7 +243,6 @@ function loop() {
       }
     })();
   }
-  requestAnimationFrame(loop);
 }
 function kickLoop() {
   if (rafOn) return;
@@ -252,6 +252,11 @@ function kickLoop() {
   requestAnimationFrame(loop);
 }
 async function bootGame(bytes) {
+  if (!bytes || bytes.length < 1048576) {
+    statusEl.textContent = "pick a ROM file: bad ROM data (" + (bytes ? bytes.length : 0) + " bytes)";
+    log("boot refused: bad ROM data");
+    return false;
+  }
   if (game() !== "MLH1") {
     statusEl.textContent = "football core pending (second core follows hockey ship)";
     log("boot refused: " + game() + " core not hosted yet");
@@ -527,7 +532,11 @@ window.ML = {
 host.cheatsApply = function (ex) { applyTweaks(ex, HOCKEY_STATE, HOCKEY_MAP); };
 async function auto() {
   try {
-    var rom = new Uint8Array(await (await fetch("testrom.md")).arrayBuffer());
+    var tresp0 = await fetch("testrom.md");
+    if (!tresp0.ok) { document.title = "ML-P5-FAIL testrom HTTP " + tresp0.status; return; }
+    var rbuf0 = await tresp0.arrayBuffer();
+    if (rbuf0.byteLength < 1048576) { document.title = "ML-P5-FAIL testrom small"; return; }
+    var rom = new Uint8Array(rbuf0);
     var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
     var S = 128, R = 8, B = 32;
     var script = function (f) {
@@ -639,7 +648,11 @@ async function auto() {
   log("renderer: " + renderer.kind + " (guest 320x224)");
   if (AUTO) { await auto(); return; }
   try {
-    var rom = new Uint8Array(await (await fetch("testrom.md")).arrayBuffer());
+    var tresp = await fetch("testrom.md");
+    if (!tresp.ok) throw new Error("testrom HTTP " + tresp.status);
+    var rbuf = await tresp.arrayBuffer();
+    if (rbuf.byteLength < 1048576) throw new Error("testrom too small (" + rbuf.byteLength + ")");
+    var rom = new Uint8Array(rbuf);
     await bootGame(rom);
   } catch (e) {
     statusEl.textContent = "pick a ROM file: " + e.message;
