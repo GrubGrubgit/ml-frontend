@@ -7,17 +7,20 @@ const PORT = +(process.env.WDPORT || 9516);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function api(method, path, body) {
   const ctl = new AbortController();
-  const to = setTimeout(() => ctl.abort(), 30000);
+  const to = setTimeout(() => ctl.abort(), 60000);
   try {
   const r = await fetch("http://127.0.0.1:" + PORT + path, {
     method, headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: ctl.signal
   });
-  } finally { clearTimeout(to); }
   const j = await r.json();
   if (j.status || (j.value && j.value.error)) throw new Error("wd-status:" + (j.status || j.value.error) + " " + JSON.stringify(j.value).slice(0, 200));
   return j.value;
+  } catch (e) {
+  if (ctl.signal.aborted) throw new Error("wd-abort:" + path + ":" + ((e && e.message) || e));
+  throw e;
+  } finally { clearTimeout(to); }
 }
 (async () => {
   const args = ["--port=" + PORT, "--silent"];

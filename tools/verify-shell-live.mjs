@@ -15,17 +15,20 @@ if (!ROM) { console.log("LIVE-FAIL no ML_ROM"); process.exit(1); }
 var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 async function api(method, path, body) {
   var ctl = new AbortController();
-  var to = setTimeout(function () { ctl.abort(); }, 30000);
+  var to = setTimeout(function () { ctl.abort(); }, 60000);
   try {
   var r = await fetch("http://127.0.0.1:" + PORT + path, {
     method: method, headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: ctl.signal
   });
-  } finally { clearTimeout(to); }
   var j = await r.json();
   if (j.status || (j.value && j.value.error)) throw new Error("wd-status:" + (j.status || j.value.error) + " " + JSON.stringify(j.value).slice(0, 200));
   return j.value;
+  } catch (e) {
+  if (ctl.signal.aborted) throw new Error("wd-abort:" + path + ":" + ((e && e.message) || e));
+  throw e;
+  } finally { clearTimeout(to); }
 }
 function val(v) {
   if (v && typeof v === "object" && ("element-6066-11e4-a52e-4f735466cecf" in v)) return v["element-6066-11e4-a52e-4f735466cecf"];
