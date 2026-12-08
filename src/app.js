@@ -80,6 +80,10 @@ function wireInputs() {
 }
 function renderPads(devs) {
   var el = $("padRemapCtn");
+  var sig = (devs && devs.length) ? devs.map(function (d) { return d.index + ":" + d.id + ":" + d.connected; }).join("|") : "none";
+  try { sig += "#" + JSON.stringify((typeof prefs !== "undefined" && prefs.assign) || {}); } catch (e) {}
+  if (el._padSig === sig) return;
+  el._padSig = sig;
   el.innerHTML = "";
   var h = document.createElement("div");
   h.innerHTML = "<b>Gamepads</b>";
