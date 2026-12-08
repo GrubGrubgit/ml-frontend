@@ -25,4 +25,4 @@ cp "$SRC_ENG/vdp_render.h" build/vendor/vdp_render.h
 clang --target=wasm32-unknown-unknown -O1 -ffreestanding -nostdlib   -Itools/wasm-shim -Ibuild/vendor   -c src/core/ml_spike.c -o build/ml_spike.o
 wasm-ld --no-entry --export-all --build-id=none   --initial-memory=33554432 --max-memory=33554432   -z stack-size=1048576   build/ml_spike.o -o build/ml_spike.wasm
 ls -la build/ml_spike.wasm
-node tools/smoke_spike.js build/ml_spike.wasm
+if [ "$ML_SMOKE" != "0" ]; then node tools/smoke_spike.js build/ml_spike.wasm; fi

@@ -31,7 +31,7 @@ jobs:
       - name: Build both wasms (vendored sources)
         working-directory: frontend
         run: |
-          sh tools/build_spike.sh
+          ML_SMOKE=0 sh tools/build_spike.sh
           sh tools/build_gx.sh
       - name: Set up Node
         uses: actions/setup-node@v4

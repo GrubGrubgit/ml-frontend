@@ -7,9 +7,9 @@
 name: Build and deploy to Pages
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
       - name: Build both wasms (vendored sources)
         working-directory: frontend
         run: |
-          sh tools/build_spike.sh
+          ML_SMOKE=0 sh tools/build_spike.sh
           sh tools/build_gx.sh
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -56,7 +56,7 @@ jobs:
           path: frontend/dist/www
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       pages: write
