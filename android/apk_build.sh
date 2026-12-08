@@ -3,7 +3,7 @@
 # usage: sh android/apk_build.sh   (outputs android/release/ML-Hockey.apk)
 # env: ANDROID_SDK_ROOT (default: work/android-sdk, gitignored)
 set -e
-MLROOT=/data/data/com.termux/files/home/storage/AiAgent/mutant-league/frontend
+MLROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$MLROOT"
 ANDROOT="$MLROOT/android"
 if [ -z "$ANDROID_SDK_ROOT" ]; then SDK="$MLROOT/work/android-sdk"; else SDK="$ANDROID_SDK_ROOT"; fi
