@@ -41,6 +41,7 @@ function val(v) {
   try {
     var chromeArgs = ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--memory-pressure-off", "--disable-gpu", "--window-size=" + (process.env.WINSIZE || "800,600")];
     chromeArgs.push("--user-data-dir=" + PROF);
+    chromeArgs = chromeArgs.concat((process.env.CHROME_EXTRA || "").split(" ").filter(function (x) { return x.length > 0; }));
     var s = await api("POST", "/session", { capabilities: { alwaysMatch: { browserName: "chrome", "goog:chromeOptions": { args: chromeArgs }, "goog:loggingPrefs": { browser: "ALL" } } } });
     var sid = s.sessionId;
     try {
