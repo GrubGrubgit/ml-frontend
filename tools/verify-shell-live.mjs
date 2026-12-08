@@ -67,7 +67,7 @@ function val(v) {
         stats = await run("return window.ML.stats()");
         console.log("LIVE poll frame=" + (stats && stats.frame) + " running=" + (stats && stats.running));
         if (stats && stats.frame >= MINF) break;
-        if (Date.now() - t0 > TMO) throw new Error("TIMEOUT frame=" + (stats && stats.frame));
+        if (Date.now() - t0 > TMO) { try { const st = await run("return document.querySelector(\"#statusEl\").textContent"); console.log("LIVE statusEl=" + st); const lg = await run("return document.querySelector(\"#logEl\").textContent"); console.log("LIVE logtail=" + String(lg).split("\n").slice(-6).join("|")); const png0 = await api("GET", "/session/" + sid + "/screenshot"); writeFileSync("work/shot-live-timeout.png", Buffer.from(png0, "base64")); console.log("LIVE timeout-shot saved"); } catch (de) { console.log("LIVE diag-err=" + de.message); } throw new Error("TIMEOUT frame=" + (stats && stats.frame)); }
       }
       var fail = [];
       if (!stats.running) fail.push("not-running");
