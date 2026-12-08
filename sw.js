@@ -1,7 +1,7 @@
 // ML PWA service worker: versioned app-shell + runtime cache.
 // Bump VERSION with every shipped frontend change so updates apply.
 // Never caches ROM bytes (md/bin/gen) or testrom: packs live in IDB.
-var VERSION = "ml-v1";
+var VERSION = "ml-v2";
 var SHELL_CACHE = VERSION + "-shell";
 var RUNTIME_CACHE = VERSION + "-runtime";
 var SHELL = [

@@ -20,6 +20,7 @@ import { createRenderer } from "./video/renderer.js";
 import { wireInstall } from "./ui/pwa.js";
 import { openEditor } from "./ui/editor.js";
 import { openEnhancements } from "./ui/enhance.js";
+var APP_VERSION = "0.2.1";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
@@ -714,7 +715,8 @@ async function auto() {
   refreshRomStatus();
   routeHash();
   updateStatus();
-  log("renderer: " + renderer.kind + " (guest 320x224)");
+  try { document.getElementById("verEl").textContent = "v" + APP_VERSION; } catch (eV) {}
+  log("ml-frontend v" + APP_VERSION + " renderer: " + renderer.kind + " (guest 320x224)");
   if (AUTO) { await auto(); return; }
   try {
     var tresp = await fetch("testrom.md");
