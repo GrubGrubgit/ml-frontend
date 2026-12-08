@@ -3,14 +3,15 @@
 // Pause/Resume/Stop buttons, viewport overflow). No test hooks in product.
 // usage: ML_ROM=/path/rom.md ML_PAGE=index.html node tools/verify-shell-live.mjs
 // env: ML_SHOT, ML_MINFRAMES (default 150), ML_TIMEOUT (default 120000), WINSIZE.
-import { spawn } from "child_process";
-import { writeFileSync, statSync } from "fs";
+import { spawn, execSync } from "child_process";
+import { writeFileSync, statSync, rmSync } from "fs";
 var ROM = process.env.ML_ROM || "";
 var PAGE = process.env.ML_PAGE || "index.html";
 var SHOT = process.env.ML_SHOT || "work/shot-live.png";
 var MINF = parseInt(process.env.ML_MINFRAMES || "150", 10);
 var TMO = parseInt(process.env.ML_TIMEOUT || "120000", 10);
 var PORT = parseInt(process.env.WDPORT || "9517", 10);
+var PROF = process.env.PROFILE || ("work/chrome-live-" + process.pid);
 if (!ROM) { console.log("LIVE-FAIL no ML_ROM"); process.exit(1); }
 var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 async function api(method, path, body) {
@@ -39,6 +40,7 @@ function val(v) {
   await sleep(1500);
   try {
     var chromeArgs = ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--memory-pressure-off", "--disable-gpu", "--window-size=" + (process.env.WINSIZE || "800,600")];
+    chromeArgs.push("--user-data-dir=" + PROF);
     var s = await api("POST", "/session", { capabilities: { alwaysMatch: { browserName: "chrome", "goog:chromeOptions": { args: chromeArgs }, "goog:loggingPrefs": { browser: "ALL" } } } });
     var sid = s.sessionId;
     try {
@@ -102,5 +104,7 @@ function val(v) {
     }
   } finally {
     drv.kill();
+    try { execSync(`pkill -f "[c]hrome-live-${process.pid}"`); } catch (x) {}
+    try { rmSync(PROF, { recursive: true, force: true }); } catch (x) {}
   }
 })().catch(function (e) { console.error("WD-FAIL " + e.message); process.exit(1); });

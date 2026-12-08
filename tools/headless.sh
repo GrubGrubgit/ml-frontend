@@ -11,7 +11,9 @@ if [ -z "$ML_MARK" ]; then MARK="ML-P5-READY"; else MARK="$ML_MARK"; fi
 if [ -z "$ML_TIMEOUT" ]; then TIMEOUT="90000"; else TIMEOUT="$ML_TIMEOUT"; fi
 node tools/serve.js &
 SRV=$!
-cleanup() { kill $SRV 2>/dev/null || true; }
+PROF="$MLROOT/work/chrome-prof-$$"
+export PROFILE="$PROF"
+cleanup() { kill $SRV 2>/dev/null || true; pkill -f "[c]hrome-prof-$$" 2>/dev/null || true; sleep 1; rm -rf "$PROF" 2>/dev/null || true; }
 trap cleanup EXIT
 sleep 1
 node tools/wd.js "http://127.0.0.1:8901/$PAGE" "$SHOT" "$MARK" "$TIMEOUT"
