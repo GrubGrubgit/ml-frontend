@@ -42,3 +42,19 @@ export function wirePadToasts(toastEl, log) {
     if (log) log("pad disconnected");
   });
 }
+// fetchFirst(urls, what): layout-proof loader. Tries each candidate URL in
+// order and returns {url, bytes} for the first that answers HTTP 200.
+// Needed because release targets lay the tree out differently (device/Pages/
+// APK serve build/ at the root; the Perchance mirror serves src/ml/build/).
+export async function fetchFirst(urls, what) {
+  var last = null;
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var r = await fetch(urls[i]);
+      if (!r.ok) { last = new Error("HTTP " + r.status); continue; }
+      return { url: urls[i], bytes: new Uint8Array(await r.arrayBuffer()) };
+    } catch (e) { last = e; }
+  }
+  throw new Error(what + " not found (tried " + urls.join(", ") + "): " + String((last && last.message) || last));
+}
+

@@ -10,12 +10,12 @@ import { loadPrefs, savePrefs } from "./ui/prefs.js";
 import { MLGameHost } from "./host.js";
 import { GxHost } from "./gx/gx.js";
 import { buildMLPK, verifyMLPK } from "./pack/mlpk.js";
-import { savePack, loadPack, saveSlot, loadSlot, wipeAll } from "./pack/store.js";
+import { savePack, loadPack, saveSlot, loadSlot, wipeAll, saveRom, loadRom } from "./pack/store.js";
 import { makeMovie, parseMovie, replayMovie } from "./input/movie.js";
 import { applyTweaks, buildTweaksPanel } from "./ui/tweaks.js";
 import { openDebug, debugCheckBreak } from "./ui/debug.js";
 import { HOCKEY_MAP, HOCKEY_STATE } from "./cheats/hockey.js";
-import { makeLog, fmtStatus, toast, wirePadToasts } from "./ui/shell.js";
+import { makeLog, fmtStatus, toast, wirePadToasts, fetchFirst } from "./ui/shell.js";
 import { autoTrapReport, autoFaultReport, manualBugReport, formatTrapBanner } from "./ui/report.js";
 import { createRenderer } from "./video/renderer.js";
 import { wireInstall } from "./ui/pwa.js";
@@ -365,6 +365,22 @@ function normalizeRom(bytes, game) {
     return { error: "ROM says " + name.trim() + " - not Mutant League Hockey" };
   return { rom: b, name: name.trim() };
 }
+// Engine wasm URL candidates: release targets lay the tree out differently
+// (device/Pages/APK serve build/ at root; the Perchance mirror serves
+// src/ml/build/), so probe in order instead of hardcoding one layout.
+var WASM_URLS = ["build/ml_spike.wasm", "src/ml/build/ml_spike.wasm"];
+async function restoreCachedRom() {
+  if (romBytes) return true;
+  try {
+    var cr = await loadRom(game());
+    if (!cr || cr.length < 1048576) return false;
+    var vr = normalizeRom(cr, game());
+    if (vr.error) { log("cached rom rejected: " + vr.error); return false; }
+    romBytes = vr.rom; romName = vr.name;
+    log("ROM restored from cache: " + vr.name + " (" + vr.rom.length + " bytes)");
+    return true;
+  } catch (e) { log("rom restore failed: " + String((e && e.message) || e)); return false; }
+}
 async function bootGame(bytes) {
   var nr = normalizeRom(bytes, game());
   if (nr.error) {
@@ -377,6 +393,7 @@ async function bootGame(bytes) {
   log("ROM ok: " + nr.name + " (" + bytes.length + " bytes)");
   replayState = null; replayPaused = false;
   romBytes = bytes;
+  saveRom(game(), bytes).then(function () { log("rom cached (" + bytes.length + " bytes)"); }).catch(function (eC) { log("rom cache failed: " + String((eC && eC.message) || eC)); });
   refreshRomStatus();
   if (gxHost) { try { gxHost.stop(); } catch (eGS) {} gxHost = null; }
   if (core() === "gx") {
@@ -390,7 +407,7 @@ async function bootGame(bytes) {
     updateStatus();
     return true;
   }
-  var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
+  var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
   await host.spawn(wasm, romBytes);
   running = true;
   paused = false;
@@ -523,7 +540,7 @@ function wireShell() {
     if (!liveMovie) { toast($("padToast"), "no movie loaded", 2000); return; }
     if (!romBytes) { toast($("padToast"), "pick a ROM first", 2000); return; }
     if (gxActive()) { toast($("padToast"), "replay needs recomp core", 2000); return; }
-    var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
+    var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
     await host.spawn(wasm, romBytes);
     replayState = { pairs: liveMovie.pairs, i: 0 };
     replayPaused = false;
@@ -554,7 +571,7 @@ function wireShell() {
   $("rRestartBtn").addEventListener("click", async function () {
     if (!liveMovie) { toast($("padToast"), "no movie loaded", 2000); return; }
     if (!romBytes) { toast($("padToast"), "pick a ROM first", 2000); return; }
-    var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
+    var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
     await host.spawn(wasm, romBytes);
     replayState = { pairs: liveMovie.pairs, i: 0 };
     replayPaused = false;
@@ -585,7 +602,7 @@ function wireShell() {
   $("swapABInput").addEventListener("change", function () { prefs.swapAB = $("swapABInput").checked; prefs = savePrefs(prefs); wireInputs(); });
   $("swapXYInput").addEventListener("change", function () { prefs.swapXY = $("swapXYInput").checked; prefs = savePrefs(prefs); wireInputs(); });
   $("slotSel").addEventListener("change", function () { prefs.slot = parseInt($("slotSel").value, 10); prefs = savePrefs(prefs); updateStatus(); });
-  $("gameSel").addEventListener("change", function () { refreshRomStatus(); });
+  $("gameSel").addEventListener("change", async function () { romBytes = null; romName = ""; await restoreCachedRom(); refreshRomStatus(); updateStatus(); });
   $("pickBtn").addEventListener("click", function () { $("romInput").click(); });
   $("romInput").addEventListener("change", async function () {
     var f = $("romInput").files[0];
@@ -596,8 +613,8 @@ function wireShell() {
       if (nm && !/(\.md|\.bin|\.gen|\.smd)$/.test(nm)) log("picked " + f.name + " (odd extension, trying anyway)");
       await bootGame(buf);
     } catch (e) {
-      statusEl.textContent = "ROM read failed: " + String((e && e.message) || e);
-      log("rom read failed: " + String((e && e.message) || e));
+      statusEl.textContent = "boot failed: " + String((e && e.message) || e);
+      log("boot failed: " + String((e && e.message) || e));
     }
   });
   $("romUrlBtn").addEventListener("click", async function () {
@@ -707,7 +724,7 @@ async function auto() {
     var rbuf0 = await tresp0.arrayBuffer();
     if (rbuf0.byteLength < 1048576) { document.title = "ML-P5-FAIL testrom small"; return; }
     var rom = new Uint8Array(rbuf0);
-    var wasm = await (await fetch("build/ml_spike.wasm")).arrayBuffer();
+    var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
     var S = 128, R = 8, B = 32;
     var script = function (f) {
       var m = 0;
@@ -812,6 +829,7 @@ async function auto() {
   syncPanel();
   wirePadToasts($("padToast"), log);
   wireInstall($("installBtn"), log);
+  await restoreCachedRom();
   refreshRomStatus();
   routeHash();
   updateStatus();
@@ -826,7 +844,7 @@ async function auto() {
     var rom = new Uint8Array(rbuf);
     await bootGame(rom);
   } catch (e) {
-    statusEl.textContent = "pick a ROM file: " + e.message;
+    statusEl.textContent = "pick a ROM file to begin";
     log("no testrom, waiting for picker");
   }
 })();

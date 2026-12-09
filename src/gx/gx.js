@@ -1,6 +1,8 @@
 // src/gx/gx.js -- GX core browser host (selected via ?core=gx; default recomp path untouched).
 // Contract mirrors tools/test_gx.js (node): boot(rom) -> rAF frames -> BGRA canvas -> stereo audio.
 import { ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START, ML_X, ML_Y, ML_Z, ML_MODE } from "../input/bus.js";
+import { fetchFirst } from "../ui/shell.js";
+const GX_WASM_URLS = ["build/gx.wasm", "src/ml/build/gx.wasm"];
 const GX_UP = 1, GX_DOWN = 2, GX_LEFT = 4, GX_RIGHT = 8;
 const GX_B = 16, GX_C = 32, GX_A = 64, GX_START = 128;
 const GX_Z = 256, GX_Y = 512, GX_X = 1024, GX_MODE = 2048;
@@ -33,7 +35,7 @@ export class GxHost {
     this.img = null;
   }
   async boot(romBytes) {
-    const wasm = await (await fetch("build/gx.wasm")).arrayBuffer();
+    const wasm = (await fetchFirst(GX_WASM_URLS, "gx wasm")).bytes;
     const env = { pow: Math.pow, sin: Math.sin, cos: Math.cos, exp: Math.exp, floor: Math.floor, log: Math.log };
     const r = await WebAssembly.instantiate(wasm, { env });
     this.inst = r.instance;
