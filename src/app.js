@@ -21,7 +21,7 @@ import { createRenderer } from "./video/renderer.js";
 import { wireInstall } from "./ui/pwa.js";
 import { openEditor } from "./ui/editor.js";
 import { openEnhancements } from "./ui/enhance.js";
-var APP_VERSION = "0.2.5";
+var APP_VERSION = "0.2.6";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
@@ -226,7 +226,7 @@ function updateStatus() {
   else shellEl.textContent = fmtStatus(s);
 }
 function ensureAudio() {
-  if (audioCtx) return true;
+  if (audioCtx) { try { if (audioCtx.state === "suspended") audioCtx.resume(); } catch (eR) {} return true; }
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
@@ -234,6 +234,7 @@ function ensureAudio() {
     gainNode.gain.value = prefs.muted ? 0 : prefs.volume;
     gainNode.connect(audioCtx.destination);
     audioCursor = audioCtx.currentTime + 0.05;
+    try { audioCtx.resume(); } catch (eR2) {}
     return true;
   } catch (e) { return false; }
 }
@@ -318,7 +319,9 @@ function loop() {
     } catch (e) {
       try { shellOnStepErr(e); } catch (e2) {}
       try { await shellAutoTrapReport(); } catch (e3) {}
-      running = false;
+      try { await shellAutoFaultReport(String((e && e.message) || e)); } catch (e4) {}
+      running = true; paused = true;
+      try { $("pauseBtn").textContent = "Resume"; } catch (e5) {}
       updateStatus();
     }
   })();
@@ -430,6 +433,8 @@ async function bootPackBytes(bytes) {
 function wireShell() {
   $("startBtn").addEventListener("click", async function () {
     ensureAudio();
+    try { if (audioCtx && audioCtx.resume) await audioCtx.resume(); } catch (eAR) {}
+    try { if (gainNode) gainNode.gain.value = prefs.muted ? 0 : prefs.volume; } catch (eG) {}
     if (gxHost && gxHost.actx) { try { gxHost.actx.resume(); } catch (eGR) {} }
     if (paused) { paused = false; updateStatus(); return; }
     if (gxActive() && gxFrames > 0) { running = true; kickLoop(); updateStatus(); return; }
@@ -838,15 +843,7 @@ async function auto() {
   try { document.getElementById("verEl").textContent = "v" + APP_VERSION; } catch (eV) {}
   log("ml-frontend v" + APP_VERSION + " renderer: " + renderer.kind + " (guest 320x224)");
   if (AUTO) { await auto(); return; }
-  try {
-    var tresp = await fetch("testrom.md");
-    if (!tresp.ok) throw new Error("testrom HTTP " + tresp.status);
-    var rbuf = await tresp.arrayBuffer();
-    if (rbuf.byteLength < 1048576) throw new Error("testrom too small (" + rbuf.byteLength + ")");
-    var rom = new Uint8Array(rbuf);
-    await bootGame(rom);
-  } catch (e) {
-    if (!romBytes) statusEl.textContent = "pick a ROM file to begin";
-    log("no testrom, waiting for picker");
-  }
+  if (!romBytes) statusEl.textContent = "pick a ROM file to begin";
+  else statusEl.textContent = "ROM ready: " + (romName || "cached") + " - press Start";
+  log("waiting for Start (explicit press only)");
 })();
