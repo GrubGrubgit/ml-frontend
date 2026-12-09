@@ -21,6 +21,9 @@ import { createRenderer } from "./video/renderer.js";
 import { wireInstall } from "./ui/pwa.js";
 import { openEditor } from "./ui/editor.js";
 import { openEnhancements } from "./ui/enhance.js";
+import { PcmPlayer } from "./audio/pcm.js";
+import { gameDef } from "./games.js";
+import { normalizeRom } from "./rom/loader.js";
 var APP_VERSION = "0.2.7";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
@@ -78,7 +81,7 @@ var host = new MLGameHost();
 var agent = new AgentPads(dual, host);
 var renderer = createRenderer(canvas);
 var touchCtl = null, kbDetach1 = null, kbDetach2 = null, padDetach = null;
-var audioCtx = null, gainNode = null, audioCursor = 0;
+var pcmPlayer = new PcmPlayer();
 var running = false, paused = false, rafOn = false;
 var replayState = null, replayPaused = false;
 var gxHost = null, gxFrames = 0;
@@ -216,8 +219,8 @@ function syncPanel() {
 }
 function updateStatus() {
   var s = {
-    fps: fpsShown, engineFrame: gxActive() ? gxFrames : host.frame(), audioReady: !!audioCtx,
-    sampleRate: audioCtx ? audioCtx.sampleRate : 0,
+    fps: fpsShown, engineFrame: gxActive() ? gxFrames : host.frame(), audioReady: pcmPlayer.ready,
+    sampleRate: pcmPlayer.stats().sampleRate,
     scale: prefs.scale, filter: prefs.filter, volume: prefs.volume,
     muted: prefs.muted, slot: $("slotSel").value, pack: livePack ? livePack.info.game : "?",
     game: game(), running: running, paused: paused
@@ -225,16 +228,11 @@ function updateStatus() {
   if (window.__mlTrapBanner) shellEl.textContent = window.__mlTrapBanner + " - paused; Report saves mlbug, Reset restarts | " + fmtStatus(s);
   else shellEl.textContent = fmtStatus(s);
 }
-function ensureAudio() {
-  if (audioCtx) { try { if (audioCtx.state === "suspended") audioCtx.resume(); } catch (eR) {} return true; }
+async function ensureAudio() {
   try {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    audioCtx = new AC();
-    gainNode = audioCtx.createGain();
-    gainNode.gain.value = prefs.muted ? 0 : prefs.volume;
-    gainNode.connect(audioCtx.destination);
-    audioCursor = audioCtx.currentTime + 0.05;
-    try { audioCtx.resume(); } catch (eR2) {}
+    await pcmPlayer.unlock();
+    pcmPlayer.setVolume(prefs.volume);
+    pcmPlayer.setMuted(prefs.muted);
     return true;
   } catch (e) { return false; }
 }
@@ -243,27 +241,8 @@ function presentFrame() {
   renderer.upload(fb);
   var rc = renderer.present();
   if (rc !== 0) log("video present err " + rc);
-  if (ensureAudio()) {
-    try {
-      var smp = host.audioFrame();
-      var rate = audioCtx.sampleRate || 44100;
-      var outLen = Math.max(1, Math.round(smp.length * rate / 44100));
-      var buf = audioCtx.createBuffer(1, outLen, rate);
-      var ch = buf.getChannelData(0);
-      for (var ai = 0; ai < outLen; ai++) {
-        var pos = ai * smp.length / outLen;
-        var i0 = Math.floor(pos), fr = pos - i0;
-        var va = smp[i0] / 32768, vb = (i0 + 1 < smp.length) ? smp[i0 + 1] / 32768 : va;
-        var vv = (va + (vb - va) * fr) * 0.9;
-        ch[ai] = vv > 1 ? 1 : (vv < -1 ? -1 : vv);
-      }
-      var src = audioCtx.createBufferSource();
-      src.buffer = buf;
-      src.connect(gainNode);
-      if (audioCursor < audioCtx.currentTime) audioCursor = audioCtx.currentTime + 0.02;
-      src.start(audioCursor);
-      audioCursor += outLen / rate;
-    } catch (e) {}
+  if (pcmPlayer.ready) {
+    try { pcmPlayer.pushSamples(host.frame(), host.audioFrame()); } catch (e) {}
   }
 }
 var accT = 0, lastT = 0;
@@ -334,43 +313,15 @@ function kickLoop() {
   t0 = performance.now();
   requestAnimationFrame(loop);
 }
-function romAscii(b, off, len) {
-  var s = "";
-  for (var i = 0; i < len; i++) { var c = b[off + i]; s += (c >= 32 && c < 127) ? String.fromCharCode(c) : "?"; }
-  return s;
+// ROM normalize lives in src/rom/loader.js (pure, tested by tools/test_rom.js).
+function wasmUrls() {
+  var w = null;
+  try { w = gameDef(game()).wasm; } catch (eW) { w = null; }
+  if (!w) return ["build/ml_spike.wasm", "src/ml/build/ml_spike.wasm"];
+  var out = [w];
+  if (w.indexOf("build/") === 0) out.push("src/ml/" + w);
+  return out;
 }
-function romMagic(b) { return romAscii(b, 256, 4); }
-function normalizeRom(bytes, game) {
-  if (!bytes || bytes.length < 1048576)
-    return { error: "bad ROM file (" + (bytes ? bytes.length : 0) + " bytes) - need the full .md/.bin/.gen (hockey is 2097152 bytes)" };
-  var b = bytes;
-  if (romMagic(b) !== "SEGA" && b.length % 16384 === 512) b = b.slice(512);
-  if (romMagic(b) === "ESAG") {
-    var sw = new Uint8Array(b.length);
-    for (var i = 0; i + 1 < b.length; i += 2) { sw[i] = b[i + 1]; sw[i + 1] = b[i]; }
-    if (b.length % 2) sw[b.length - 1] = b[b.length - 1];
-    b = sw;
-  }
-  if (romMagic(b) !== "SEGA" && b.length >= 16384 && b[128] === 83 && b[129] === 71 && b[8320] === 69 && b[8321] === 65) {
-    var nb = new Uint8Array(b.length - (b.length % 16384));
-    for (var blk = 0; blk + 16384 <= b.length; blk += 16384)
-      for (var k = 0; k < 8192; k++) { nb[blk + 2 * k] = b[blk + k]; nb[blk + 2 * k + 1] = b[blk + 8192 + k]; }
-    b = nb;
-  }
-  if (romMagic(b) !== "SEGA")
-    return { error: "not a Genesis ROM (no SEGA header at 0x100) - re-dump or re-download the .md file" };
-  var name = romAscii(b, 288, 48);
-  if (game === "MLH1" && name.indexOf("FOOTBALL") >= 0)
-    return { error: "that is MUTANT LEAGUE FOOTBALL but Hockey is selected - pick the HOCKEY rom (or switch game)" };
-  if (game !== "MLH1")
-    return { error: "football core pending (second core follows hockey ship)" };
-  if (name.indexOf("HOCKEY") < 0 && name.indexOf("MUTANT") < 0)
-    return { error: "ROM says " + name.trim() + " - not Mutant League Hockey" };
-  return { rom: b, name: name.trim() };
-}
-// Engine wasm URL candidates: release targets lay the tree out differently
-// (device/Pages/APK serve build/ at root; the Perchance mirror serves
-// src/ml/build/), so probe in order instead of hardcoding one layout.
 var WASM_URLS = ["build/ml_spike.wasm", "src/ml/build/ml_spike.wasm"];
 async function restoreCachedRom() {
   if (romBytes) return true;
@@ -412,8 +363,9 @@ async function bootGame(bytes) {
     updateStatus();
     return true;
   }
-  var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
+  var wasm = (await fetchFirst(wasmUrls(), "engine wasm")).bytes;
   await host.spawn(wasm, romBytes);
+  try { pcmPlayer.reset(); } catch (ePR) {}
   running = true;
   paused = false;
   kickLoop();
@@ -432,13 +384,23 @@ async function bootPackBytes(bytes) {
 }
 function wireShell() {
   $("startBtn").addEventListener("click", async function () {
-    ensureAudio();
-    try { if (audioCtx && audioCtx.resume) await audioCtx.resume(); } catch (eAR) {}
-    try { if (gainNode) gainNode.gain.value = prefs.muted ? 0 : prefs.volume; } catch (eG) {}
+    try { await ensureAudio(); } catch (eAU) {}
     if (gxHost && gxHost.actx) { try { gxHost.actx.resume(); } catch (eGR) {} }
-    if (paused) { paused = false; updateStatus(); return; }
-    if (gxActive() && gxFrames > 0) { running = true; kickLoop(); updateStatus(); return; }
-    if (host.inst && host.frame() > 0) { running = true; kickLoop(); updateStatus(); return; }
+    var wantGx = (core() === "gx");
+    if (paused) {
+      var canResume = false;
+      try {
+        if (wantGx) canResume = !!(gxHost && gxFrames > 0);
+        else canResume = !!(host.inst && host.frame() > 0 && !host._fatal);
+      } catch (eR) { canResume = false; }
+      if (canResume) { paused = false; running = true; kickLoop(); updateStatus(); return; }
+      paused = false;
+    }
+    if (wantGx) {
+      if (gxHost && gxFrames > 0) { running = true; kickLoop(); updateStatus(); return; }
+    } else {
+      if (host.inst && host.frame() > 0 && !host._fatal) { running = true; kickLoop(); updateStatus(); return; }
+    }
     if (romBytes) { try { await bootGame(romBytes); } catch (eB) { try { shellOnStepErr(eB); } catch (eC) {} try { await shellAutoTrapReport(); } catch (eD) {} } return; }
     var lp = await loadPack(game()).catch(function () { return null; });
     if (lp && lp.pack) { await bootPackBytes(new Uint8Array(lp.pack)); return; }
@@ -469,6 +431,7 @@ function wireShell() {
   $("coreSel").addEventListener("change", function () {
     running = false; paused = false;
     if (gxHost) { try { gxHost.stop(); } catch (eCC) {} gxHost = null; }
+    gxFrames = 0;
     replayState = null; replayPaused = false;
     $("pauseBtn").textContent = "Pause";
     log("core switched to " + core() + " (stopped, press Start)");
@@ -547,7 +510,7 @@ function wireShell() {
     if (!liveMovie) { toast($("padToast"), "no movie loaded", 2000); return; }
     if (!romBytes) { toast($("padToast"), "pick a ROM first", 2000); return; }
     if (gxActive()) { toast($("padToast"), "replay needs recomp core", 2000); return; }
-    var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
+    var wasm = (await fetchFirst(wasmUrls(), "engine wasm")).bytes;
     await host.spawn(wasm, romBytes);
     replayState = { pairs: liveMovie.pairs, i: 0 };
     replayPaused = false;
@@ -578,7 +541,7 @@ function wireShell() {
   $("rRestartBtn").addEventListener("click", async function () {
     if (!liveMovie) { toast($("padToast"), "no movie loaded", 2000); return; }
     if (!romBytes) { toast($("padToast"), "pick a ROM first", 2000); return; }
-    var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
+    var wasm = (await fetchFirst(wasmUrls(), "engine wasm")).bytes;
     await host.spawn(wasm, romBytes);
     replayState = { pairs: liveMovie.pairs, i: 0 };
     replayPaused = false;
@@ -593,14 +556,14 @@ function wireShell() {
   $("volumeInput").addEventListener("input", function () {
     prefs.volume = Number($("volumeInput").value) / 100;
     prefs = savePrefs(prefs);
-    if (gainNode) gainNode.gain.value = prefs.muted ? 0 : prefs.volume;
+    pcmPlayer.setVolume(prefs.volume); pcmPlayer.setMuted(prefs.muted);
     updateStatus();
   });
   $("muteBtn").addEventListener("click", function () {
     prefs.muted = !prefs.muted;
     prefs = savePrefs(prefs);
     $("muteBtn").textContent = prefs.muted ? "Unmute" : "Mute";
-    if (gainNode) gainNode.gain.value = prefs.muted ? 0 : prefs.volume;
+    pcmPlayer.setVolume(prefs.volume); pcmPlayer.setMuted(prefs.muted);
     updateStatus();
   });
   $("touchInput").addEventListener("change", function () { prefs.touch = $("touchInput").checked; prefs = savePrefs(prefs); wireInputs(); });
@@ -731,7 +694,7 @@ async function auto() {
     var rbuf0 = await tresp0.arrayBuffer();
     if (rbuf0.byteLength < 1048576) { document.title = "ML-P5-FAIL testrom small"; return; }
     var rom = new Uint8Array(rbuf0);
-    var wasm = (await fetchFirst(WASM_URLS, "engine wasm")).bytes;
+    var wasm = (await fetchFirst(wasmUrls(), "engine wasm")).bytes;
     var S = 128, R = 8, B = 32;
     var script = function (f) {
       var m = 0;
