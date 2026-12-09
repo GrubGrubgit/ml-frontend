@@ -1,10 +1,10 @@
 // src/pack/store.js -- IndexedDB cache: MLPK packs + save slots. Browser only.
 // Packs keyed by game code (MLH1/MLF1); slots keyed slot-N::game so games
 // never clobber each other. Save blobs are host.save() objects (pads + hash).
-const DB_NAME = "ml-db-v2";
+const DB_NAME = "ml-db-v1";
 function openDb() {
   return new Promise((res, rej) => {
-    const q = indexedDB.open(DB_NAME, 1);
+    const q = indexedDB.open(DB_NAME, 2);
     q.onupgradeneeded = () => {
       if (!q.result.objectStoreNames.contains("packs")) q.result.createObjectStore("packs");
       if (!q.result.objectStoreNames.contains("saves")) q.result.createObjectStore("saves");
