@@ -37,7 +37,7 @@ typedef struct {
   uint16_t trap_pc;
   uint8_t trap_op, trap_ex;
   long cycles;          // total Z80 cycles executed
-  long last_mclk;       // 68K mclk at last sync
+  int64_t last_mclk;    // 68K mclk at last sync
   long sync_cycles;    // Z80 cycles executed at last sync (mclk anchor)
   unsigned long ym_writes;
   unsigned long steps;
@@ -75,7 +75,7 @@ static inline uint8_t z80_rd(uint16_t a) {
   Z80.trapped = 1; Z80.trap_pc = Z80.PC; Z80.trap_op = 0xF1; Z80.trap_ex = a >> 8;
   return 0xFF;                       // banked 68K area: unexpected
 }
-static inline long syn_z80_mclk(void){ return Z80.last_mclk + (Z80.cycles - Z80.sync_cycles) * 15L; }  // Z80 cycle = 15 mclk
+static inline int64_t syn_z80_mclk(void){ return Z80.last_mclk + (int64_t)(Z80.cycles - Z80.sync_cycles) * 15L; }  // Z80 cycle = 15 mclk
 static inline void z80_wr(uint16_t a, uint8_t v) {
   if (a < 0x4000) { pump_z80[a & 0x1FFF] = v; return; }
   if (a < 0x4004) { Z80.ym_writes++; pump_cnt_ym++; syn_ymz80((uint64_t)syn_z80_mclk(), a, v); return; }  // YM: synth
@@ -738,8 +738,8 @@ static void z80_resync(void) {
   Z80.sync_cycles = Z80.cycles;
 }
 static void z80_catchup(void) {
-  long m = pump_mclk();
-  long d = m - Z80.last_mclk;
+  int64_t m = pump_mclk();
+  int64_t d = m - Z80.last_mclk;
   Z80.last_mclk = m;
   Z80.sync_cycles = Z80.cycles;
   if (d <= 0) return;

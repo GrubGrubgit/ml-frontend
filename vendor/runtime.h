@@ -58,9 +58,9 @@ static int pump_dbg_suplog;
 static int pump_dma_fill_pending;
 static inline int pump_mode5(void){ return (vdp_reg[1] & 0x04) != 0; }
 static int vint_pending = 0;
-static long vint_acked_frame = -1;
+static int64_t vint_acked_frame = -1;
 static int vint_enabled = 0;
-static long dma_busy_until_mclk = 0;
+static int64_t dma_busy_until_mclk = 0;
 static int dma_len_recent = 0;
 static uint8_t pump_z80[0x2000];
 static uint8_t io_ctrl[8];
@@ -121,16 +121,16 @@ static FILE *pump_t217 = 0;
 static long pump_cnt_status, pump_cnt_data_rd, pump_cnt_data_wr, pump_cnt_hvc;
 static long pump_cnt_io_rd, pump_cnt_io_wr, pump_cnt_z80, pump_cnt_tmss, pump_cnt_rsv;
 static long pump_cnt_dma_trig = 0;
-static long pump_cnt_refresh_mclk = 0;
-static long pump_cnt_fifo_stall_mclk = 0;
+static int64_t pump_cnt_refresh_mclk = 0;
+static int64_t pump_cnt_fifo_stall_mclk = 0;
 // Refresh-corrected MCLK (fork genesis.c: REFRESH_DELAY 2 per REFRESH_INTERVAL 128:
 // +14 MCLK per 896 MCLK of 68k time, applied at sync points; global floor formula matches
 // the running-counter total exactly). Without this the phase clock runs 1.5625% slow and
 // phase-derived VDP waits (~44% of seed path) run ~386k base cycles long.
-static long pump_extra_mclk = 0;
-static long pump_rc = 0;
-static long pump_last_mclk = 0;
-static long pump_fifo_retire[4]; static uint16_t pump_stale_ring[4] = {0,0,0,0}; static long pump_stale_n = 0;
+static int64_t pump_extra_mclk = 0;
+static int64_t pump_rc = 0;
+static int64_t pump_last_mclk = 0;
+static int64_t pump_fifo_retire[4]; static uint16_t pump_stale_ring[4] = {0,0,0,0}; static long pump_stale_n = 0;
 static int pump_fifo_n = 0;
 /* ---- Lazy FILL (fork vdp.c external_slot/data-write exactness, debt 14).
    The old eager model completed flen words at the data write; hardware instead:
@@ -141,7 +141,7 @@ static int pump_fifo_n = 0;
    Game fill-helpers that arm with stale len 0 then write data are harmless on
    hardware (abort before any fire) but smeared 64K in the eager model. */
 static int pump_fill_run = 0;
-static long pump_fill_tick = 0;
+static int64_t pump_fill_tick = 0;
 static inline void pump_vram_write_byte(uint32_t a, uint8_t v);
 static inline void pump_vram_write_word(uint32_t a, uint16_t v);
 static inline long pump_fill_slotlen(void){ return (vdp_reg[12]&0x01)?16L:20L; }
@@ -192,10 +192,10 @@ static inline void pump_fill_fire(long nslots){
   }
 }
 static inline void pump_fill_step(void){
-  long cur = cpu.cycles*7L + pump_extra_mclk;
+  int64_t cur = (int64_t)cpu.cycles*7L + pump_extra_mclk;
   int was_empty;
-  long drained_at = -1;
-  long slot;
+  int64_t drained_at = -1;
+  int64_t slot;
   if(cur < pump_fill_tick){ pump_fill_tick = cur; return; }
   if(!pump_fill_run && !pump_fill_cond()){ pump_fill_tick = cur; return; }
   was_empty = (pump_fifo_n == 0);
@@ -209,8 +209,8 @@ static inline void pump_fill_step(void){
       pump_fill_run = 1;
     }
     if(pump_fill_run && pump_fill_cond()){
-      long base = (drained_at >= 0 && drained_at > pump_fill_tick) ? drained_at : pump_fill_tick;
-      long nslots = (cur - base) / slot;
+      int64_t base = (drained_at >= 0 && drained_at > pump_fill_tick) ? drained_at : pump_fill_tick;
+      int64_t nslots = (cur - base) / slot;
       if(nslots > 0){
         pump_fill_fire(nslots);
         pump_fill_tick = pump_fill_run ? (base + nslots*slot) : cur;
@@ -222,25 +222,25 @@ static inline void pump_fill_step(void){
     pump_fill_tick = cur;
   }
 }
-static inline long pump_mclk(void){ return cpu.cycles*7L + pump_extra_mclk; }
+static inline int64_t pump_mclk(void){ return (int64_t)cpu.cycles*7L + pump_extra_mclk; }
 #include "synth.h"
 #include "z80core.h"
-static inline void pump_refresh(void){ long cur = cpu.cycles*7L + pump_extra_mclk; pump_rc += cur - pump_last_mclk; pump_last_mclk = cur; long n = pump_rc / 896L; if(n){ pump_extra_mclk += 14L*n; pump_cnt_refresh_mclk += 14L*n; pump_rc %= 896L; } }
-static inline void pump_refresh_free(void){ long cur = cpu.cycles*7L + pump_extra_mclk; long before = cur - 28L; if(before < pump_last_mclk) return; pump_rc += before - pump_last_mclk; long n = pump_rc/896L; long delay = 14L*n; if(delay){ pump_rc %= 896L; pump_rc += delay; long n2 = pump_rc/896L; if(n2){ delay += 14L*n2; pump_rc %= 896L; } pump_extra_mclk += delay; pump_cnt_refresh_mclk += delay; cur += delay; } pump_last_mclk = cur; pump_rc += 28L; pump_rc %= 896L; }
-static inline void pump_refresh_nowait(void){ long cur = cpu.cycles*7L + pump_extra_mclk; pump_rc += cur - pump_last_mclk; pump_last_mclk = cur; pump_rc %= 896L; }
+static inline void pump_refresh(void){ int64_t cur = (int64_t)cpu.cycles*7L + pump_extra_mclk; pump_rc += cur - pump_last_mclk; pump_last_mclk = cur; int64_t n = pump_rc / 896L; if(n){ pump_extra_mclk += 14L*n; pump_cnt_refresh_mclk += 14L*n; pump_rc %= 896L; } }
+static inline void pump_refresh_free(void){ int64_t cur = (int64_t)cpu.cycles*7L + pump_extra_mclk; int64_t before = cur - 28L; if(before < pump_last_mclk) return; pump_rc += before - pump_last_mclk; int64_t n = pump_rc/896L; int64_t delay = 14L*n; if(delay){ pump_rc %= 896L; pump_rc += delay; int64_t n2 = pump_rc/896L; if(n2){ delay += 14L*n2; pump_rc %= 896L; } pump_extra_mclk += delay; pump_cnt_refresh_mclk += delay; cur += delay; } pump_last_mclk = cur; pump_rc += 28L; pump_rc %= 896L; }
+static inline void pump_refresh_nowait(void){ int64_t cur = (int64_t)cpu.cycles*7L + pump_extra_mclk; pump_rc += cur - pump_last_mclk; pump_last_mclk = cur; pump_rc %= 896L; }
 #define PUMP_VDP_PHASE 762L /* v35t: phase 762 (retuned for v35s costs; fork-true K~640; absorbs ~120 residual; revisit with costs) */
 static const long PUMP_H40_HSYNC[17] = {19L,20L,20L,20L,18L,20L,20L,20L,18L,20L,20L,20L,18L,20L,20L,20L,19L};
-static inline long pump_vdp_mclk(void){ return pump_mclk() + PUMP_VDP_PHASE; }
-static inline void pump_vdp_decode(long vm, long *vc_out, long *hslot_out){
-  long pos = vm % PUMP_MCLK_FRAME;
-  long idx = pos / PUMP_MCLK_LINE;
-  long off = pos % PUMP_MCLK_LINE;
-  long vc = (idx < 235L) ? idx : (485L + (idx - 235L));
-  long hs;
+static inline int64_t pump_vdp_mclk(void){ return pump_mclk() + PUMP_VDP_PHASE; }
+static inline void pump_vdp_decode(int64_t vm, int64_t *vc_out, int64_t *hslot_out){
+  int64_t pos = vm % PUMP_MCLK_FRAME;
+  int64_t idx = pos / PUMP_MCLK_LINE;
+  int64_t off = pos % PUMP_MCLK_LINE;
+  int64_t vc = (idx < 235L) ? idx : (485L + (idx - 235L));
+  int64_t hs;
   if(vdp_reg[12] & 0x01){
     if(off < 288L){ hs = 165L + off/16L; }
     else if(off < 304L){ hs = 229L; }
-    else if(off < 636L){ long o = off-304L; long k = 0L; while(k < 17L && o >= PUMP_H40_HSYNC[k]){ o -= PUMP_H40_HSYNC[k]; k++; } hs = 230L + k; }
+    else if(off < 636L){ int64_t o = off-304L; int64_t k = 0L; while(k < 17L && o >= PUMP_H40_HSYNC[k]){ o -= PUMP_H40_HSYNC[k]; k++; } hs = 230L + k; }
     else if(off < 780L){ hs = 247L + (off-636L)/16L; }
     else { hs = (off-780L)/16L; }
   } else {
@@ -250,23 +250,23 @@ static inline void pump_vdp_decode(long vm, long *vc_out, long *hslot_out){
   }
   *vc_out = vc; *hslot_out = hs;
 }
-static inline void pump_fifo_pop_expired(long cur){ while(pump_fifo_n>0 && pump_fifo_retire[0]<=cur){ for(int i=1;i<pump_fifo_n;i++){ pump_fifo_retire[i-1]=pump_fifo_retire[i]; pump_fifo_val[i-1]=pump_fifo_val[i]; } pump_fifo_n--; } }
-static inline void pump_fifo_data_write(uint16_t w){ long cur = cpu.cycles*7L + pump_extra_mclk; pump_fifo_pop_expired(cur); if(pump_fifo_n>=4){ long wait = pump_fifo_retire[0]-cur; if(wait>0){ long add68=(wait+6L)/7L; cpu.cycles+=add68; pump_cnt_fifo_stall_mclk += add68*7L; cur = cpu.cycles*7L + pump_extra_mclk; } pump_fifo_pop_expired(cur); while(pump_fifo_n>=4){ long w2=pump_fifo_retire[0]-cur; long a2=w2>0?(w2+6L)/7L:1L; cpu.cycles+=a2; pump_cnt_fifo_stall_mclk += a2*7L; cur=cpu.cycles*7L+pump_extra_mclk; pump_fifo_pop_expired(cur); } } long slot=((vdp_reg[12]&0x01)?16L:20L); if(pump_fifo_n<4) pump_fifo_val[pump_fifo_n]=w; pump_fifo_retire[pump_fifo_n++]=cur+slot*2L; pump_stale_ring[pump_stale_n & 3]=w; pump_stale_n++; }
-static inline long pump_frame_idx(void){ return pump_mclk() / PUMP_MCLK_FRAME; }
-static inline long pump_line(void){ return (pump_mclk() % PUMP_MCLK_FRAME) / PUMP_MCLK_LINE; }
+static inline void pump_fifo_pop_expired(int64_t cur){ while(pump_fifo_n>0 && pump_fifo_retire[0]<=cur){ for(int i=1;i<pump_fifo_n;i++){ pump_fifo_retire[i-1]=pump_fifo_retire[i]; pump_fifo_val[i-1]=pump_fifo_val[i]; } pump_fifo_n--; } }
+static inline void pump_fifo_data_write(uint16_t w){ int64_t cur = (int64_t)cpu.cycles*7L + pump_extra_mclk; pump_fifo_pop_expired(cur); if(pump_fifo_n>=4){ int64_t wait = pump_fifo_retire[0]-cur; if(wait>0){ int64_t add68=(wait+6L)/7L; cpu.cycles+=add68; pump_cnt_fifo_stall_mclk += add68*7L; cur = (int64_t)cpu.cycles*7L + pump_extra_mclk; } pump_fifo_pop_expired(cur); while(pump_fifo_n>=4){ int64_t w2=pump_fifo_retire[0]-cur; int64_t a2=w2>0?(w2+6L)/7L:1L; cpu.cycles+=a2; pump_cnt_fifo_stall_mclk += a2*7L; cur=(int64_t)cpu.cycles*7L+pump_extra_mclk; pump_fifo_pop_expired(cur); } } int64_t slot=((vdp_reg[12]&0x01)?16L:20L); if(pump_fifo_n<4) pump_fifo_val[pump_fifo_n]=w; pump_fifo_retire[pump_fifo_n++]=cur+slot*2L; pump_stale_ring[pump_stale_n & 3]=w; pump_stale_n++; }
+static inline int64_t pump_frame_idx(void){ return pump_mclk() / PUMP_MCLK_FRAME; }
+static inline int64_t pump_line(void){ return (pump_mclk() % PUMP_MCLK_FRAME) / PUMP_MCLK_LINE; }
 static inline int pump_in_vblank(void){ return pump_line() >= 224L; }
 static void (*pump_frame_fn)(long) = 0;
 static long pump_frame_applied = 0;
 static inline void pump_latch_update(void){
-  long m = pump_mclk();
-  long f = m / PUMP_MCLK_FRAME;
+  int64_t m = pump_mclk();
+  int64_t f = m / PUMP_MCLK_FRAME;
   if(f > vint_acked_frame && (m % PUMP_MCLK_FRAME) >= PUMP_MCLK_VINT) vint_pending = 1;
 }
 static inline void pump_run_vblank(void){ z80_catchup();
   if(pump_depth || !pump_vblank_fn) return;
   pump_depth = 1;
   vint_pending = 0;
-  { long _m = pump_mclk(); long _f = _m / PUMP_MCLK_FRAME; long _pos = _m % PUMP_MCLK_FRAME; vint_acked_frame = (_pos >= PUMP_MCLK_VINT) ? _f : _f - 1; }
+  { int64_t _m = pump_mclk(); int64_t _f = _m / PUMP_MCLK_FRAME; int64_t _pos = _m % PUMP_MCLK_FRAME; vint_acked_frame = (_pos >= PUMP_MCLK_VINT) ? _f : _f - 1; }
   if(pump_frame_fn && pump_frame != pump_frame_applied){ pump_frame_applied = pump_frame; pump_frame_fn(pump_frame); }
   { uint16_t _sr_save = cpu.SR; pump_vblank_fn(); cpu.SR = _sr_save; }
   /* v40 replay clock: exit-apply for the NEXT main loop. Proven by start-60 (1-frame
@@ -303,10 +303,10 @@ static inline void pump_advance(void){
 }
 static inline uint16_t pump_status_rd(void){
   pump_refresh_free(); pump_refresh();
-  long m = pump_mclk();
-  long vm = pump_vdp_mclk();
-  long vc, hs; pump_vdp_decode(vm, &vc, &hs);
-  long pos = vm % PUMP_MCLK_FRAME;
+  int64_t m = pump_mclk();
+  int64_t vm = pump_vdp_mclk();
+  int64_t vc, hs; pump_vdp_decode(vm, &vc, &hs);
+  int64_t pos = vm % PUMP_MCLK_FRAME;
   pump_fill_step();
   uint16_t v = 0x0200;
   vdp_pending = 0;
@@ -321,9 +321,9 @@ static inline uint16_t pump_status_rd(void){
 }
 static inline uint16_t pump_hvc_rd(void){
   pump_refresh_free(); pump_refresh();
-  long vm = pump_vdp_mclk();
-  long vc, hs; pump_vdp_decode(vm, &vc, &hs);
-  long hc = hs;
+  int64_t vm = pump_vdp_mclk();
+  int64_t vc, hs; pump_vdp_decode(vm, &vc, &hs);
+  int64_t hc = hs;
   pump_fill_step(); pump_cnt_hvc++;
   cpu.cycles += PUMP_VDP_COST;
   pump_refresh_nowait();
@@ -345,7 +345,7 @@ static inline void pump_ctrl_wr(uint16_t w){
       if((vdp_cd & 0x20) && len > 0 && len < 0x10000 && ((vdp_reg[23] & 0x80) == 0)){
         long wait = 64L + PUMP_DMA_MCLK_PER_WORD * len;
         cpu.cycles += (wait + 6L) / 7L;
-        pump_refresh(); pump_last_mclk = cpu.cycles*7L + pump_extra_mclk;
+        pump_refresh(); pump_last_mclk = (int64_t)cpu.cycles*7L + pump_extra_mclk;
         dma_busy_until_mclk = pump_last_mclk;
         pump_cnt_dma_trig++;
       } else {
@@ -365,7 +365,7 @@ static inline void pump_ctrl_wr(uint16_t w){
     if(r == 1){
       int en = (w & 0x20) != 0;
       if(en && !vint_enabled){
-        long m = pump_mclk(); long f = m / PUMP_MCLK_FRAME;
+        int64_t m = pump_mclk(); int64_t f = m / PUMP_MCLK_FRAME;
         if((m % PUMP_MCLK_FRAME) >= PUMP_MCLK_VINT) vint_acked_frame = f;
         pump_latch_update();
       }
