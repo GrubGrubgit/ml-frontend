@@ -24,7 +24,7 @@ import { openEnhancements } from "./ui/enhance.js";
 import { PcmPlayer } from "./audio/pcm.js";
 import { gameDef } from "./games.js";
 import { normalizeRom } from "./rom/loader.js";
-var APP_VERSION = "0.2.9";
+var APP_VERSION = "0.2.10";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
@@ -576,9 +576,10 @@ function wireShell() {
   $("swapXYInput").addEventListener("change", function () { prefs.swapXY = $("swapXYInput").checked; prefs = savePrefs(prefs); wireInputs(); });
   $("slotSel").addEventListener("change", function () { prefs.slot = parseInt($("slotSel").value, 10); prefs = savePrefs(prefs); updateStatus(); });
   $("gameSel").addEventListener("change", async function () { romBytes = null; romName = ""; await restoreCachedRom(); refreshRomStatus(); updateStatus(); });
-  $("pickBtn").addEventListener("click", function () { $("romInput").click(); });
+  $("pickBtn").addEventListener("click", function () { try { $("romInput").value = ""; } catch (eV) {} $("romInput").click(); });
   $("romInput").addEventListener("change", async function () {
     var f = $("romInput").files[0];
+    try { $("romInput").value = ""; } catch (eV2) {} // same-file re-pick must re-fire change
     if (!f) return;
     try {
       var buf = new Uint8Array(await f.arrayBuffer());
