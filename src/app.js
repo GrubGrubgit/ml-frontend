@@ -24,7 +24,7 @@ import { openEnhancements } from "./ui/enhance.js";
 import { PcmPlayer } from "./audio/pcm.js";
 import { gameDef } from "./games.js";
 import { normalizeRom } from "./rom/loader.js";
-var APP_VERSION = "0.2.8";
+var APP_VERSION = "0.2.9";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
@@ -226,6 +226,7 @@ function updateStatus() {
     game: game(), running: running, paused: paused
   };
   if (window.__mlTrapBanner) shellEl.textContent = window.__mlTrapBanner + " - paused; Report saves mlbug, Reset restarts | " + fmtStatus(s);
+  else if (!running && !romBytes && !livePack) shellEl.textContent = fmtStatus(s) + " (no ROM loaded: pick a file or paste a ROM URL, then press Start)";
   else shellEl.textContent = fmtStatus(s);
 }
 async function ensureAudio() {
@@ -405,7 +406,9 @@ function wireShell() {
     var lp = await loadPack(game()).catch(function () { return null; });
     if (lp && lp.pack) { await bootPackBytes(new Uint8Array(lp.pack)); return; }
     try { $("romInput").click(); } catch (e) {}
-    toast($("padToast"), "no ROM yet: pick a file above, or paste a ROM URL", 2500);
+    toast($("padToast"), "no ROM yet: pick a file above, or paste a ROM URL", 5000);
+    try { statusEl.textContent = "no ROM yet: pick a file above, or paste a ROM URL, then press Start"; } catch (eS) {}
+    log("start with no ROM: pointed at picker + URL");
   });
   $("resetBtn").addEventListener("click", async function () {
     if (gxActive()) { if (romBytes) await bootGame(romBytes); return; }
