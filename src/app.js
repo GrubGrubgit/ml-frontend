@@ -21,7 +21,7 @@ import { createRenderer } from "./video/renderer.js";
 import { wireInstall } from "./ui/pwa.js";
 import { openEditor } from "./ui/editor.js";
 import { openEnhancements } from "./ui/enhance.js";
-var APP_VERSION = "0.2.4";
+var APP_VERSION = "0.2.5";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
