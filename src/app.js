@@ -846,7 +846,7 @@ async function auto() {
     var rom = new Uint8Array(rbuf);
     await bootGame(rom);
   } catch (e) {
-    statusEl.textContent = "pick a ROM file to begin";
+    if (!romBytes) statusEl.textContent = "pick a ROM file to begin";
     log("no testrom, waiting for picker");
   }
 })();
