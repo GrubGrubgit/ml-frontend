@@ -378,6 +378,8 @@ async function restoreCachedRom() {
     if (vr.error) { log("cached rom rejected: " + vr.error); return false; }
     romBytes = vr.rom; romName = vr.name;
     log("ROM restored from cache: " + vr.name + " (" + vr.rom.length + " bytes)");
+    statusEl.textContent = "ROM ready: " + vr.name + " - press Start";
+    refreshRomStatus();
     return true;
   } catch (e) { log("rom restore failed: " + String((e && e.message) || e)); return false; }
 }
