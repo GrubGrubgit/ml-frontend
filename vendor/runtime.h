@@ -268,7 +268,7 @@ static inline void pump_run_vblank(void){ z80_catchup();
   vint_pending = 0;
   { long _m = pump_mclk(); long _f = _m / PUMP_MCLK_FRAME; long _pos = _m % PUMP_MCLK_FRAME; vint_acked_frame = (_pos >= PUMP_MCLK_VINT) ? _f : _f - 1; }
   if(pump_frame_fn && pump_frame != pump_frame_applied){ pump_frame_applied = pump_frame; pump_frame_fn(pump_frame); }
-  pump_vblank_fn();
+  { uint16_t _sr_save = cpu.SR; pump_vblank_fn(); cpu.SR = _sr_save; }
   /* v40 replay clock: exit-apply for the NEXT main loop. Proven by start-60 (1-frame
      edge window at boot): entry-apply alone leaves the following main loop one frame
      late vs the oracle (kit applies frame-N before frame N is emulated; entry-apply
@@ -669,5 +669,24 @@ static inline void subx_dyn(uint32_t *pd, uint32_t s, int sz){ uint32_t W=sz==2?
 // SBCD Dx,Dy (BCD Dy-Dx-X; oracle m68k.cpu sbcd_dx_dy).
 static inline void sbcd_8(uint32_t *pd, uint32_t s){ uint32_t d=*pd&0xFF; s&=0xFF; uint32_t x=(cpu.SR>>4)&1; uint8_t lo=(d&0xF)-(s&0xF)-x; uint32_t corf=(lo>0xF)?6:0; uint16_t t=d-s-x; uint32_t Cc=(t>>8)&1; uint32_t res=t&0xFF; uint32_t k=Cc?(corf|0x60):corf; uint16_t t2=res-k; uint32_t res2=t2&0xFF; uint32_t XC=Cc?1:((t2>>8)&1); cpu.SR&=~0x001B; if(XC)cpu.SR|=0x0011; if((res2>>7)&1)cpu.SR|=0x0008; if((((res^k)&(res^res2))>>7)&1)cpu.SR|=0x0002; if(res2)cpu.SR&=~0x0004; *pd=(*pd&~0xFF)|res2; }
 // LIFT-TRAP: the original ROM executes an illegal/unreachable instruction here.
-static inline void lift_trap(void){ fprintf(stderr, "LIFT-TRAP\n"); abort(); }
+// NAMED-TRAP (NES-port parity, 2026-12-08): unmodeled sites record
+// identity (calling function + fault value) before trapping, so headless
+// drivers and the frontend auto-report can name the fault.
+// lift_trap() stays as the compat wrapper.
+static char ml_trap_name[32];
+static uint32_t ml_trap_val;
+static int ml_trap_seen;
+static inline void ml_trap(uint32_t v, const char *name){
+  if(!ml_trap_seen){
+    ml_trap_seen = 1; ml_trap_val = v; ml_trap_name[0] = 0;
+    if(name){ int i = 0; while(i < 31 && name[i]){ ml_trap_name[i] = name[i]; i++; } ml_trap_name[i] = 0; }
+  }
+  fprintf(stderr, "ML-TRAP %s val=%u\n", ml_trap_name, (unsigned)v);
+  abort();
+}
+static inline void lift_trap(void){ ml_trap(0, "lift_trap"); }
+int ml_trap_flag(void){ return ml_trap_seen; }
+int ml_trap_code(void){ return (int)ml_trap_val; }
+int ml_trap_namep(void){ return (int)(intptr_t)ml_trap_name; }
+void ml_trap_reset(void){ ml_trap_seen = 0; ml_trap_val = 0; ml_trap_name[0] = 0; }
 #endif

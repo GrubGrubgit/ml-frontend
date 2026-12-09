@@ -33175,7 +33175,7 @@ static void __attribute__((used)) F_14290_angle(void) {
   { uint16_t _r; add_flags16(cpu.D[2] & 0xFFFF, cpu.D[2] & 0xFFFF, &_r); cpu.D[2] = (cpu.D[2] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[2] & 0xFFFF, cpu.D[2] & 0xFFFF, &_r); cpu.D[2] = (cpu.D[2] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[2] & 0xFFFF); switch (_j) { case 0x0: goto L_1432c; case 0x8: goto L_14334; case 0x10: goto L_1433c; case 0x18: goto L_14344; case 0x20: goto L_1434c; case 0x28: goto L_14354; case 0x30: goto L_1435c; case 0x38: goto L_14364; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[2] & 0xFFFF); switch (_j) { case 0x0: goto L_1432c; case 0x8: goto L_14334; case 0x10: goto L_1433c; case 0x18: goto L_14344; case 0x20: goto L_1434c; case 0x28: goto L_14354; case 0x30: goto L_1435c; case 0x38: goto L_14364; default: ml_trap(_j, __func__); return; } }
   L_1432c:;
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   L_14334:;
@@ -34063,7 +34063,7 @@ static void __attribute__((used)) F_14a60_fade_scale_channel(void) {
   { uint16_t _v = cpu.D[0] & 0xFFFF; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 4; move_flags16(_v); }
   { uint16_t _r = (cpu.D[1] & 0xFFFF) & 0xE; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 8; and_flags16(_r); }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[1] & 0xFFFF); switch (_j) { case 0x0: goto L_14a6a; case 0x2: goto L_14a6c; case 0x4: goto L_14a6e; case 0x6: goto L_14a70; case 0x8: goto L_14a72; case 0xA: goto L_14a74; case 0xC: goto L_14a76; case 0xE: goto L_14a78; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[1] & 0xFFFF); switch (_j) { case 0x0: goto L_14a6a; case 0x2: goto L_14a6c; case 0x4: goto L_14a6e; case 0x6: goto L_14a70; case 0x8: goto L_14a72; case 0xA: goto L_14a74; case 0xC: goto L_14a76; case 0xE: goto L_14a78; default: ml_trap(_j, __func__); return; } }
   L_14a6a:;
   pump_loop_tick();
   cpu.cycles += 10; goto L_14a7a;
@@ -35989,7 +35989,7 @@ static void __attribute__((used)) F_15990_island_15990(void) {
   { uint16_t _v = RD16(cpu.A[0]); cpu.D[3] = (cpu.D[3] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
   cpu.D[5] &= 0xFFFF0000; cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 4;
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[4] & 0xFFFF); switch (_j) { case 0x0: goto L_159b6; case 0x8: goto L_159be; case 0x10: goto L_159c6; case 0x18: goto L_159ce; case 0x20: goto L_159d6; case 0x28: goto L_159de; case 0x30: goto L_159e6; case 0x38: goto L_159ee; case 0x40: goto L_159f6; case 0x48: goto L_159fe; case 0x50: goto L_15a06; case 0x58: goto L_15a0e; case 0x60: goto L_15a16; case 0x68: goto L_15a1e; case 0x70: goto L_15a26; case 0x78: goto L_15a2e; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[4] & 0xFFFF); switch (_j) { case 0x0: goto L_159b6; case 0x8: goto L_159be; case 0x10: goto L_159c6; case 0x18: goto L_159ce; case 0x20: goto L_159d6; case 0x28: goto L_159de; case 0x30: goto L_159e6; case 0x38: goto L_159ee; case 0x40: goto L_159f6; case 0x48: goto L_159fe; case 0x50: goto L_15a06; case 0x58: goto L_15a0e; case 0x60: goto L_15a16; case 0x68: goto L_15a1e; case 0x70: goto L_15a26; case 0x78: goto L_15a2e; default: ml_trap(_j, __func__); return; } }
   L_159b6:;
   { cpu.cycles += 4; cmp_flags16(cpu.D[3] & 0xFFFF, cpu.D[2] & 0xFFFF); }
   pump_loop_tick();
@@ -36733,7 +36733,7 @@ static void __attribute__((used)) F_16f28_env_pitch_step(void) {
   cpu.A[1] = 0x16FAA; cpu.cycles += 12;
   { uint16_t _v = RD16(cpu.A[1] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 14; move_flags16(_v); }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_16f40; case 0x24: goto L_16f4c; case 0x42: goto L_16f6a; case 0x60: goto L_16f88; case 0x7C: goto L_16fa4; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_16f40; case 0x24: goto L_16f4c; case 0x42: goto L_16f6a; case 0x60: goto L_16f88; case 0x7C: goto L_16fa4; default: ml_trap(_j, __func__); return; } }
   L_16f40:;
   { uint32_t _ea = cpu.A[0] + 0x2E; uint16_t _r; sub_flags16(RD16(_ea), 0x1, &_r); WR16(_ea, _r); cpu.cycles += 16; }
   pump_loop_tick();
@@ -36789,7 +36789,7 @@ static void __attribute__((used)) F_16fb4_env_volume_step(void) {
   cpu.A[1] = 0x17036; cpu.cycles += 12;
   { uint16_t _v = RD16(cpu.A[1] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 14; move_flags16(_v); }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_16fcc; case 0x24: goto L_16fd8; case 0x42: goto L_16ff6; case 0x60: goto L_17014; case 0x7C: goto L_17030; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_16fcc; case 0x24: goto L_16fd8; case 0x42: goto L_16ff6; case 0x60: goto L_17014; case 0x7C: goto L_17030; default: ml_trap(_j, __func__); return; } }
   L_16fcc:;
   { uint32_t _ea = cpu.A[0] + 0x32; uint16_t _r; sub_flags16(RD16(_ea), 0x1, &_r); WR16(_ea, _r); cpu.cycles += 16; }
   pump_loop_tick();
@@ -36845,7 +36845,7 @@ static void __attribute__((used)) F_17040_arpeggio_step(void) {
   cpu.A[1] = 0x170C0; cpu.cycles += 12;
   { uint16_t _v = RD16(cpu.A[1] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 14; move_flags16(_v); }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_17058; case 0x38: goto L_17078; case 0x7A: goto L_170ba; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_17058; case 0x38: goto L_17078; case 0x7A: goto L_170ba; default: ml_trap(_j, __func__); return; } }
   L_17058:;
   { uint32_t _ea = cpu.A[0] + 0x36; uint16_t _r; sub_flags16(RD16(_ea), 0x1, &_r); WR16(_ea, _r); cpu.cycles += 16; }
   pump_loop_tick();
@@ -36900,7 +36900,7 @@ static void __attribute__((used)) F_170c6_vibrato_step(void) {
   cpu.A[1] = 0x17158; cpu.cycles += 12;
   { uint16_t _v = RD16(cpu.A[1] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 14; move_flags16(_v); }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_170de; case 0x2A: goto L_170f0; case 0x8C: goto L_17152; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x18: goto L_170de; case 0x2A: goto L_170f0; case 0x8C: goto L_17152; default: ml_trap(_j, __func__); return; } }
   L_170de:;
   { uint16_t _v = RD16(cpu.A[0] + 0x3E); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { cpu.cycles += 8; cmp_flags16(cpu.D[0] & 0xFFFF, RD16(cpu.A[2])); }
@@ -36987,7 +36987,7 @@ static void __attribute__((used)) F_1715e_channels_tick(void) {
   L_1717e:;
   { uint16_t _v = RD16(cpu.A[3] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 14; move_flags16(_v); }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x0: goto F_1715e_channels_tick_top; case 0x16: goto L_17174; case 0x20: goto L_1717e; case 0x36: goto L_17194; case 0x46: goto L_171a4; case 0x70: goto L_171ce; case 0xB4: goto L_17212; case 0xC8: goto L_17226; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x0: goto F_1715e_channels_tick_top; case 0x16: goto L_17174; case 0x20: goto L_1717e; case 0x36: goto L_17194; case 0x46: goto L_171a4; case 0x70: goto L_171ce; case 0xB4: goto L_17212; case 0xC8: goto L_17226; default: ml_trap(_j, __func__); return; } }
   L_17186:;
   cpu.A[0] = cpu.A[0] + 0x42; cpu.cycles += 8;
   pump_loop_tick();
@@ -37661,7 +37661,7 @@ static void __attribute__((used)) F_178aa_midi_control(void) {
   cpu.A[2] = 0x178D8; cpu.cycles += 12;
   { uint16_t _v = RD16(cpu.A[2] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 14; move_flags16(_v); }
   pump_loop_tick();
-  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x0: goto L_178c6; case 0x10: goto L_178d6; default: lift_trap(); return; } }
+  { uint32_t _j = (int32_t)(int16_t)(cpu.D[0] & 0xFFFF); switch (_j) { case 0x0: goto L_178c6; case 0x10: goto L_178d6; default: ml_trap(_j, __func__); return; } }
   L_178c6:;
   cpu.D[0] = (uint32_t)(int32_t)0; cpu.cycles += 4; move_flags32(cpu.D[0]);
   cpu.A[0] = 0xFFFFE746; cpu.cycles += 8;
@@ -38583,7 +38583,7 @@ static void __attribute__((used)) F_189e0_seq_track_clock(void) {
   { cpu.cycles += 8; cmp_flags8(cpu.D[1] & 0xFF, 0xEA); }
   pump_loop_tick();
   if ((cpu.SR&0x0005)) { cpu.cycles += 10; goto L_18a4c; } cpu.cycles += 8;
-  { lift_trap(); return; }
+  { ml_trap(0, __func__); return; }
   L_18a4c:;
   { cpu.cycles += 8; cmp_flags8(cpu.D[1] & 0xFF, 0xE2); }
   pump_loop_tick();
@@ -38620,7 +38620,7 @@ static void __attribute__((used)) F_189e0_seq_track_clock(void) {
   { cpu.cycles += 8; cmp_flags8(cpu.D[1] & 0xFF, 0xE6); }
   pump_loop_tick();
   if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_18a98; } cpu.cycles += 8;
-  { lift_trap(); return; }
+  { ml_trap(0, __func__); return; }
   L_18a98:;
   { cpu.cycles += 8; cmp_flags8(cpu.D[1] & 0xFF, 0xDA); }
   pump_loop_tick();
@@ -38779,7 +38779,7 @@ static void __attribute__((used)) F_189e0_seq_track_clock(void) {
   { cpu.cycles += 8; cmp_flags8(cpu.D[1] & 0xFF, 0x58); }
   pump_loop_tick();
   if ((cpu.SR&0x0001)) { cpu.cycles += 10; goto L_18c04; } cpu.cycles += 8;
-  { lift_trap(); return; }
+  { ml_trap(0, __func__); return; }
   L_18c04:;
   { uint8_t _r; add_flags8(cpu.D[1] & 0xFF, 0x18, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFFFF00) | _r; cpu.cycles += 8; }
   { cpu.cycles += 16; cmp_flags8(RD8(0xFFEB41), 0x40); }
