@@ -10,7 +10,10 @@
 // delivers the 3-button base phases; extended TH-dance reads return fixed
 // values, so X/Y/Z/Mode bits are reserved 0 (recorded deviation, SPEC P3).
 // (t0,t1) latch bytes for pump_pad_set: t0 = Up01/Down02/A10/Start20,
-// t1 = Left04/Right08/B10/C20 (matches replay add_btn encoding).
+// t1 = Up01/Down02/Left04/Right08/B10/C20 (BlastEm io.c button_defs:
+// U/D asserted in BOTH phases; matches replay add_btn encoding). The game
+// reads Up/Down solely from the TH1 phase, so omitting them from t1
+// kills U/D while L/R/A/B/C/Start keep working.
 export const ML_UP = 1, ML_DOWN = 2, ML_LEFT = 4, ML_RIGHT = 8;
 export const ML_A = 16, ML_B = 32, ML_C = 64, ML_START = 128;
 export const ML_X = 256, ML_Y = 512, ML_Z = 1024, ML_MODE = 2048;
@@ -27,8 +30,8 @@ export function mlToExtra(m) {
 export function mlToT0T1(m) {
   m &= ML_LIVE_MASK;
   let t0 = 0, t1 = 0;
-  if (m & ML_UP) t0 |= 1;
-  if (m & ML_DOWN) t0 |= 2;
+  if (m & ML_UP) { t0 |= 1; t1 |= 1; }
+  if (m & ML_DOWN) { t0 |= 2; t1 |= 2; }
   if (m & ML_A) t0 |= 16;
   if (m & ML_START) t0 |= 32;
   if (m & ML_LEFT) t1 |= 4;
