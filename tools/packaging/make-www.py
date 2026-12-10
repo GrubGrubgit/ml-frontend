@@ -8,7 +8,8 @@ manifest.webmanifest + sw.js), writes dist/www/ with:
     INAPP also true when window.cordova exists, protocol is file:,
     or hostname is localhost.
   - sw.js VERSION stamped to the requested --version (browser PWA only).
-  - www/PACKAGING.json provenance.
+  - www/PACKAGING.json provenance (version, git sha, wasm sha256,
+    per-file sha256 manifest for cross-surface identity checks).
 
 Fails loudly if any expected anchor is missing or any https:// URL
 survives in the shipped HTML/JS (all game code + art must be local).
@@ -17,6 +18,7 @@ Usage: python3 tools/packaging/make-www.py [--version X.Y.Z]
 (default: frontend/VERSION file, else 0.1.0)
 """
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -46,6 +48,14 @@ def git_sha():
         ).strip()
     except Exception:
         return "unknown"
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1048576), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def main():
@@ -94,12 +104,23 @@ def main():
             shutil.copy2(src_dir, WWW / src_dir.relative_to(REPO))
     shutil.copy2(wasm, WWW / "build" / "ml_spike.wasm")
     gxw = REPO / "build" / "gx.wasm"
+    gx_sha = None
     if gxw.is_file() and gxw.stat().st_size > 0:
         shutil.copy2(gxw, WWW / "build" / "gx.wasm")
+        gx_sha = sha256_file(WWW / "build" / "gx.wasm")
+
+    files = {}
+    for p in sorted(WWW.rglob("*")):
+        if p.is_file() and p.name != "PACKAGING.json":
+            files[str(p.relative_to(WWW))] = sha256_file(p)
 
     (WWW / "PACKAGING.json").write_text(json.dumps({
         "version": ver, "git": git_sha(), "built": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "note": "offline WebView bundle; SW disabled in-app; all code local",
+        "wasm_sha256": sha256_file(WWW / "build" / "ml_spike.wasm"),
+        "gx_sha256": gx_sha,
+        "file_count": len(files),
+        "files": files,
     }, indent=2) + NL, encoding="utf-8")
 
     bad = []
@@ -113,6 +134,7 @@ def main():
     n = sum(1 for _ in WWW.rglob("*"))
     total = sum(p.stat().st_size for p in WWW.rglob("*") if p.is_file())
     print("www: " + str(n) + " entries, " + str(total) + " bytes")
+    print("wasm: " + sha256_file(WWW / "build" / "ml_spike.wasm"))
     print("MAKE_WWW_OK")
 
 
