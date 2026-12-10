@@ -1,4 +1,8 @@
 #include "runtime.h"
+static int _menuExit8e94 = 0;
+static int _skipPhaseUnwind = 0;
+static uint32_t _snapA7 = 0, _snapM = 0;
+static int _skip430e_tail = 0;
 static void F_200_reset(void);
 static void F_400_island_400(void);
 static void F_690_island_690(void);
@@ -67,6 +71,7 @@ static void F_1c9a_island_1c9a(void);
 static void F_1cac_human_save(void);
 static void F_1d36_human_punch(void);
 static void F_1d78_special_play_fire(void);
+static void F_1dc0_pea_1dc0(void);
 static void F_1dd4_island_1dd4(void);
 static void F_1dda_special_nasty_goalie(void);
 static void F_1dec_special_waste_goalie(void);
@@ -365,9 +370,11 @@ static void F_92b6_island_92b6(void);
 static void F_92be_phase_goal_start(void);
 static void F_931c_phase_demon_net_sounds(void);
 static void F_9356_phase_goal_blink(void);
+static void F_93ea_pea_93ea(void);
 static void F_9430_phase_goal_panel_show(void);
 static void F_946e_phase_goal_panel(void);
 static void F_948e_phase_goal_panel_wait(void);
+static void F_94a8_pea_94a8(void);
 static void F_94c0_phase_panel(void);
 static void F_9584_island_9584(void);
 static void F_959c_island_959c(void);
@@ -432,6 +439,7 @@ static void F_a6c2_phase_penalty_call(void);
 static void F_a6ea_island_a6ea(void);
 static void F_a6f6_phase_penalty_call_start(void);
 static void F_a73a_phase_penalty_call_banner(void);
+static void F_a77a_pea_a77a(void);
 static void F_a782_penalty_icon_timer(void);
 static void F_a7c2_penalty_decide(void);
 static void F_a852_penalty_cancel_minors(void);
@@ -460,9 +468,12 @@ static void F_add8_island_add8(void);
 static void F_addc_phase_drop_text(void);
 static void F_ae10_phase_faceoff_portrait_show(void);
 static void F_ae36_phase_faceoff_portrait_wait(void);
+static void F_ae58_pea_ae58(void);
 static void F_ae68_faceoff_release_puck(void);
+static void F_ae72_island_ae72(void);
 static void F_ae76_phase_faceoff_portrait_hold(void);
 static void F_ae98_phase_faceoff_portrait_resume(void);
+static void F_aeba_pea_aeba(void);
 static void F_aed4_phase_faceoff_land(void);
 static void F_af12_puck_out_of_play(void);
 static void F_af1c_phase_nearest_spot(void);
@@ -562,9 +573,17 @@ static void F_c7f8_stoppage_icon_setup(void);
 static void F_c810_phase_rules_reset(void);
 static void F_c82a_phase_note_carrier(void);
 static void F_c84a_puck_rules(void);
+static void F_c948_pea_c948(void);
+static void F_c960_pea_c960(void);
+static void F_c9aa_pea_c9aa(void);
+static void F_c9c6_island_c9c6(void);
+static void F_c9e6_pea_c9e6(void);
+static void F_c9f2_pea_c9f2(void);
+static void F_ca10_island_ca10(void);
 static void F_ca12_phase_stoppage(void);
 static void F_ca2e_phase_stoppage_start(void);
 static void F_ca64_phase_stoppage_banner(void);
+static void F_cadc_pea_cadc(void);
 static void F_cb0a_island_cb0a(void);
 static void F_cb16_team_stats_clear(void);
 static void F_cb2a_player_stat_entry(void);
@@ -637,11 +656,22 @@ static void F_e278_fighter_name_text(void);
 static void F_e2ae_fighter_health_bar(void);
 static void F_e2ee_health_bar_cells(void);
 static void F_e31c_fight_result_text(void);
+static void F_e33e_pea_e33e(void);
+static void F_e34a_pea_e34a(void);
+static void F_e356_pea_e356(void);
 static void F_e386_island_e386(void);
+static void F_e390_island_e390(void);
+static void F_e392_island_e392(void);
+static void F_e3a4_pea_e3a4(void);
 static void F_e3a8_fight_card(void);
 static void F_e4a2_fight_card_background(void);
 static void F_e4ea_fight_card_column(void);
 static void F_e510_fight_card_joke_count(void);
+static void F_e52e_pea_e52e(void);
+static void F_e53c_pea_e53c(void);
+static void F_e554_pea_e554(void);
+static void F_e566_pea_e566(void);
+static void F_e57a_island_e57a(void);
 static void F_e586_island_e586(void);
 static void F_e59c_fight_card_name(void);
 static void F_e5f2_island_e5f2(void);
@@ -694,6 +724,12 @@ static void F_f3cc_draw_text_sprites(void);
 static void F_f420_quote_pick(void);
 static void F_f4ee_match_cpu_line_changes(void);
 static void F_f59e_match_cpu_special_play(void);
+static void F_f670_pea_f670(void);
+static void F_f676_pea_f676(void);
+static void F_f67e_pea_f67e(void);
+static void F_f68a_pea_f68a(void);
+static void F_f6a0_island_f6a0(void);
+static void F_f6a4_pea_f6a4(void);
 static void F_f6a8_player_substitute(void);
 static void F_f72c_player_best_substitute(void);
 static void F_f7c8_player_forfeits(void);
@@ -714,15 +750,22 @@ static void F_fbe4_rink_attract_end(void);
 static void F_fbfa_screen_07_instant_replay(void);
 static void F_fc58_rink_phase_step(void);
 static void F_fcc0_phase_phase_play(void);
+static void F_fce2_pea_fce2(void);
+static void F_fcec_pea_fcec(void);
 static void F_fcf6_phase_play_resume(void);
 static void F_fd12_phase_play_running(void);
 static void F_fd38_phase_phase_faceoff(void);
 static void F_fd4e_phase_phase_penalty(void);
+static void F_fd66_pea_fd66(void);
 static void F_fda2_island_fda2(void);
 static void F_fda8_phase_penalty_next(void);
 static void F_fdbc_island_fdbc(void);
+static void F_fdbe_pea_fdbe(void);
 static void F_fdc8_island_fdc8(void);
 static void F_fdd2_phase_phase_goal(void);
+static void F_fdea_pea_fdea(void);
+static void F_fe12_island_fe12(void);
+static void F_fe14_pea_fe14(void);
 static void F_fe1c_phase_goal_exit(void);
 static void F_fe66_phase_phase_fight(void);
 static void F_fe8c_phase_phase_period_end(void);
@@ -733,6 +776,8 @@ static void F_ff2a_phase_winner_panel(void);
 static void F_ff82_island_ff82(void);
 static void F_ff84_phase_next_period(void);
 static void F_ffa8_team_let_go(void);
+static void F_ffd2_pea_ffd2(void);
+static void F_ffd4_pea_ffd4(void);
 static void F_ffd6_phase_phase_stoppage(void);
 static void F_ffea_phase_phase_start(void);
 static void F_10006_phase_start_panel(void);
@@ -1185,6 +1230,7 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0x1CAC: F_1cac_human_save(); break;
   case 0x1D36: F_1d36_human_punch(); break;
   case 0x1D78: F_1d78_special_play_fire(); break;
+  case 0x1DC0: F_1dc0_pea_1dc0(); break;
   case 0x1DD4: F_1dd4_island_1dd4(); break;
   case 0x1DDA: F_1dda_special_nasty_goalie(); break;
   case 0x1DEC: F_1dec_special_waste_goalie(); break;
@@ -1283,7 +1329,7 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0x426A: F_426a_puck_crease(); break;
   case 0x4298: F_4298_human_punch_search(); break;
   case 0x42E0: F_42e0_human_check(); break;
-  case 0x430E: F_430e_human_find_target(); break;
+  case 0x430E: F_430e_human_find_target(); if (_skip430e_tail) { _skip430e_tail = 0; } break;
   case 0x437E: F_437e_human_zone_ahead(); break;
   case 0x439C: F_439c_human_zone(); break;
   case 0x439E: F_439e_island_439e(); break;
@@ -1483,9 +1529,11 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0x92BE: F_92be_phase_goal_start(); break;
   case 0x931C: F_931c_phase_demon_net_sounds(); break;
   case 0x9356: F_9356_phase_goal_blink(); break;
+  case 0x93EA: F_93ea_pea_93ea(); break;
   case 0x9430: F_9430_phase_goal_panel_show(); break;
   case 0x946E: F_946e_phase_goal_panel(); break;
   case 0x948E: F_948e_phase_goal_panel_wait(); break;
+  case 0x94A8: F_94a8_pea_94a8(); break;
   case 0x94C0: F_94c0_phase_panel(); break;
   case 0x9584: F_9584_island_9584(); break;
   case 0x959C: F_959c_island_959c(); break;
@@ -1550,6 +1598,7 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0xA6EA: F_a6ea_island_a6ea(); break;
   case 0xA6F6: F_a6f6_phase_penalty_call_start(); break;
   case 0xA73A: F_a73a_phase_penalty_call_banner(); break;
+  case 0xA77A: F_a77a_pea_a77a(); break;
   case 0xA782: F_a782_penalty_icon_timer(); break;
   case 0xA7C2: F_a7c2_penalty_decide(); break;
   case 0xA852: F_a852_penalty_cancel_minors(); break;
@@ -1578,9 +1627,12 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0xADDC: F_addc_phase_drop_text(); break;
   case 0xAE10: F_ae10_phase_faceoff_portrait_show(); break;
   case 0xAE36: F_ae36_phase_faceoff_portrait_wait(); break;
+  case 0xAE58: F_ae58_pea_ae58(); break;
   case 0xAE68: F_ae68_faceoff_release_puck(); break;
+  case 0xAE72: F_ae72_island_ae72(); break;
   case 0xAE76: F_ae76_phase_faceoff_portrait_hold(); break;
   case 0xAE98: F_ae98_phase_faceoff_portrait_resume(); break;
+  case 0xAEBA: F_aeba_pea_aeba(); break;
   case 0xAED4: F_aed4_phase_faceoff_land(); break;
   case 0xAF12: F_af12_puck_out_of_play(); break;
   case 0xAF1C: F_af1c_phase_nearest_spot(); break;
@@ -1680,9 +1732,17 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0xC810: F_c810_phase_rules_reset(); break;
   case 0xC82A: F_c82a_phase_note_carrier(); break;
   case 0xC84A: F_c84a_puck_rules(); break;
+  case 0xC948: F_c948_pea_c948(); break;
+  case 0xC960: F_c960_pea_c960(); break;
+  case 0xC9AA: F_c9aa_pea_c9aa(); break;
+  case 0xC9C6: F_c9c6_island_c9c6(); break;
+  case 0xC9E6: F_c9e6_pea_c9e6(); break;
+  case 0xC9F2: F_c9f2_pea_c9f2(); break;
+  case 0xCA10: F_ca10_island_ca10(); break;
   case 0xCA12: F_ca12_phase_stoppage(); break;
   case 0xCA2E: F_ca2e_phase_stoppage_start(); break;
   case 0xCA64: F_ca64_phase_stoppage_banner(); break;
+  case 0xCADC: F_cadc_pea_cadc(); break;
   case 0xCB0A: F_cb0a_island_cb0a(); break;
   case 0xCB16: F_cb16_team_stats_clear(); break;
   case 0xCB2A: F_cb2a_player_stat_entry(); break;
@@ -1755,11 +1815,22 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0xE2AE: F_e2ae_fighter_health_bar(); break;
   case 0xE2EE: F_e2ee_health_bar_cells(); break;
   case 0xE31C: F_e31c_fight_result_text(); break;
+  case 0xE33E: F_e33e_pea_e33e(); break;
+  case 0xE34A: F_e34a_pea_e34a(); break;
+  case 0xE356: F_e356_pea_e356(); break;
   case 0xE386: F_e386_island_e386(); break;
+  case 0xE390: F_e390_island_e390(); break;
+  case 0xE392: F_e392_island_e392(); break;
+  case 0xE3A4: F_e3a4_pea_e3a4(); break;
   case 0xE3A8: F_e3a8_fight_card(); break;
   case 0xE4A2: F_e4a2_fight_card_background(); break;
   case 0xE4EA: F_e4ea_fight_card_column(); break;
   case 0xE510: F_e510_fight_card_joke_count(); break;
+  case 0xE52E: F_e52e_pea_e52e(); break;
+  case 0xE53C: F_e53c_pea_e53c(); break;
+  case 0xE554: F_e554_pea_e554(); break;
+  case 0xE566: F_e566_pea_e566(); break;
+  case 0xE57A: F_e57a_island_e57a(); break;
   case 0xE586: F_e586_island_e586(); break;
   case 0xE59C: F_e59c_fight_card_name(); break;
   case 0xE5F2: F_e5f2_island_e5f2(); break;
@@ -1812,6 +1883,12 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0xF420: F_f420_quote_pick(); break;
   case 0xF4EE: F_f4ee_match_cpu_line_changes(); break;
   case 0xF59E: F_f59e_match_cpu_special_play(); break;
+  case 0xF670: F_f670_pea_f670(); break;
+  case 0xF676: F_f676_pea_f676(); break;
+  case 0xF67E: F_f67e_pea_f67e(); break;
+  case 0xF68A: F_f68a_pea_f68a(); break;
+  case 0xF6A0: F_f6a0_island_f6a0(); break;
+  case 0xF6A4: F_f6a4_pea_f6a4(); break;
   case 0xF6A8: F_f6a8_player_substitute(); break;
   case 0xF72C: F_f72c_player_best_substitute(); break;
   case 0xF7C8: F_f7c8_player_forfeits(); break;
@@ -1832,15 +1909,22 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0xFBFA: F_fbfa_screen_07_instant_replay(); break;
   case 0xFC58: F_fc58_rink_phase_step(); break;
   case 0xFCC0: F_fcc0_phase_phase_play(); break;
+  case 0xFCE2: F_fce2_pea_fce2(); break;
+  case 0xFCEC: F_fcec_pea_fcec(); break;
   case 0xFCF6: F_fcf6_phase_play_resume(); break;
   case 0xFD12: F_fd12_phase_play_running(); break;
   case 0xFD38: F_fd38_phase_phase_faceoff(); break;
   case 0xFD4E: F_fd4e_phase_phase_penalty(); break;
+  case 0xFD66: F_fd66_pea_fd66(); break;
   case 0xFDA2: F_fda2_island_fda2(); break;
   case 0xFDA8: F_fda8_phase_penalty_next(); break;
   case 0xFDBC: F_fdbc_island_fdbc(); break;
+  case 0xFDBE: F_fdbe_pea_fdbe(); break;
   case 0xFDC8: F_fdc8_island_fdc8(); break;
   case 0xFDD2: F_fdd2_phase_phase_goal(); break;
+  case 0xFDEA: F_fdea_pea_fdea(); break;
+  case 0xFE12: F_fe12_island_fe12(); break;
+  case 0xFE14: F_fe14_pea_fe14(); break;
   case 0xFE1C: F_fe1c_phase_goal_exit(); break;
   case 0xFE66: F_fe66_phase_phase_fight(); break;
   case 0xFE8C: F_fe8c_phase_phase_period_end(); break;
@@ -1851,6 +1935,8 @@ static void __attribute__((used)) dispatch(uint32_t a){ switch(a){
   case 0xFF82: F_ff82_island_ff82(); break;
   case 0xFF84: F_ff84_phase_next_period(); break;
   case 0xFFA8: F_ffa8_team_let_go(); break;
+  case 0xFFD2: F_ffd2_pea_ffd2(); break;
+  case 0xFFD4: F_ffd4_pea_ffd4(); break;
   case 0xFFD6: F_ffd6_phase_phase_stoppage(); break;
   case 0xFFEA: F_ffea_phase_phase_start(); break;
   case 0x10006: F_10006_phase_start_panel(); break;
@@ -3650,9 +3736,9 @@ static void __attribute__((used)) F_1288_title_draw_sprites(void) {
   pump_loop_tick();
   if ((cpu.SR&0x0004)) { cpu.cycles += 10; goto L_12fa; } cpu.cycles += 8;
   { uint16_t _v = cpu.D[4] & 0xFFFF; uint32_t _lo = (_v >> (16-2)) & 1; uint16_t _r = (_v << 2) & 0xFFFF; cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _r; uint16_t _w = _v & 0xE000; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_w != 0 && _w != 0xE000) cpu.SR |= 0x0002; if ((int16_t)_r < 0) cpu.SR |= 0x0008; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  uint32_t _meabase3523 = cpu.A[2] + (int32_t)(int16_t)(cpu.D[4] & 0xFFFF);
-  cpu.D[0] = (uint32_t)(int32_t)(int16_t)RD16(_meabase3523);
-  cpu.D[1] = (uint32_t)(int32_t)(int16_t)RD16((_meabase3523)+2);
+  uint32_t _meabase3605 = cpu.A[2] + (int32_t)(int16_t)(cpu.D[4] & 0xFFFF);
+  cpu.D[0] = (uint32_t)(int32_t)(int16_t)RD16(_meabase3605);
+  cpu.D[1] = (uint32_t)(int32_t)(int16_t)RD16((_meabase3605)+2);
   cpu.cycles += 26;
   cpu.D[2] = (uint32_t)(int32_t)(int16_t)RD16(0x1BB1E);
   cpu.D[3] = (uint32_t)(int32_t)(int16_t)RD16((0x1BB1E)+2);
@@ -3916,9 +4002,9 @@ static void __attribute__((used)) F_1520_ai_defence(void) {
   cpu.cycles += 24; F_439c_human_zone();
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (16-2)) & 1; uint16_t _r = (_v << 2) & 0xFFFF; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if ((int16_t)_r < 0) cpu.SR |= 0x0008; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
   cpu.A[0] = 0x1BBBA; cpu.cycles += 12;
-  uint32_t _meabase3769 = cpu.A[0] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF);
-  cpu.D[0] = (uint32_t)(int32_t)(int16_t)RD16(_meabase3769);
-  cpu.D[1] = (uint32_t)(int32_t)(int16_t)RD16((_meabase3769)+2);
+  uint32_t _meabase3851 = cpu.A[0] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF);
+  cpu.D[0] = (uint32_t)(int32_t)(int16_t)RD16(_meabase3851);
+  cpu.D[1] = (uint32_t)(int32_t)(int16_t)RD16((_meabase3851)+2);
   cpu.cycles += 26;
   cpu.cycles += 24; F_4bd6_rng_main_range();
   { uint16_t _v = cpu.D[0] & 0xFFFF; cpu.D[7] = (cpu.D[7] & 0xFFFF0000) | _v; cpu.cycles += 4; move_flags16(_v); }
@@ -4640,16 +4726,17 @@ static void __attribute__((used)) F_1d36_human_punch(void) {
 }
 static void __attribute__((used)) F_1d78_special_play_fire(void) {
   { cpu.cycles += 12; tst_flags16(RD16(0xFFC60A)); }
-  pump_loop_tick();
-  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_1dc0; } cpu.cycles += 8;
+  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; F_1dc0_pea_1dc0(); return; } cpu.cycles += 8;
   cpu.D[0] &= 0xFFFF0000; cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 4;
   { uint8_t _v = RD8(cpu.A[4] + 0x4A5); cpu.D[0] = (cpu.D[0] & 0xFFFFFF00) | _v; cpu.cycles += 12; move_flags8(_v); }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0x1D90 + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_1D90 = RD32(0x1D90 + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_1D90);
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
-  L_1dc0:;
+    cpu.cycles += 16; dispatch(_jt_1D90); return; }
+  F_1dc0_pea_1dc0();
+}
+static void __attribute__((used)) F_1dc0_pea_1dc0(void) {
   { uint32_t _t = cpu.A[4]; cpu.A[4] = cpu.A[5]; cpu.A[5] = _t; cpu.cycles += 6; }
   { uint8_t _b = RD8(cpu.A[5] + 0x4); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; cpu.cycles += 16; }
   { uint32_t _t = cpu.A[4]; cpu.A[4] = cpu.A[5]; cpu.A[5] = _t; cpu.cycles += 6; }
@@ -8007,6 +8094,7 @@ static void __attribute__((used)) F_4298_human_punch_search(void) {
   cpu.A[0] = 0x1C15A; cpu.cycles += 12;
   { uint16_t _v = RD16(cpu.A[0] + (int32_t)(int16_t)(cpu.D[3] & 0xFFFF)); cpu.D[3] = (cpu.D[3] & 0xFFFF0000) | _v; cpu.cycles += 14; move_flags16(_v); }
   cpu.cycles += 18; F_430e_human_find_target();
+  if (_skip430e_tail) { _skip430e_tail = 0; return; }
   cpu.D[0] = (uint32_t)(int32_t)4; cpu.cycles += 4; move_flags32(cpu.D[0]);
   { uint8_t _v = cpu.D[0] & 0xFF; WR8(cpu.A[5] + 0x70, _v); cpu.cycles += 12; move_flags8(_v); }
   WR8(cpu.A[5] + 0x71, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
@@ -8016,6 +8104,7 @@ static void __attribute__((used)) F_4298_human_punch_search(void) {
   L_42c8:;
   cpu.D[3] = (cpu.D[3] & 0xFFFF0000) | (0x24 & 0xFFFF); cpu.cycles += 8; move_flags16(cpu.D[3] & 0xFFFF);
   cpu.cycles += 18; F_430e_human_find_target();
+  if (_skip430e_tail) { _skip430e_tail = 0; return; }
   cpu.D[0] = (uint32_t)(int32_t)3; cpu.cycles += 4; move_flags32(cpu.D[0]);
   { uint8_t _v = cpu.D[0] & 0xFF; WR8(cpu.A[5] + 0x70, _v); cpu.cycles += 12; move_flags8(_v); }
   WR8(cpu.A[5] + 0x71, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
@@ -8031,6 +8120,7 @@ static void __attribute__((used)) F_42e0_human_check(void) {
   cpu.D[3] = (cpu.D[3] & 0xFFFF0000) | (0x32 & 0xFFFF); cpu.cycles += 8; move_flags16(cpu.D[3] & 0xFFFF);
   L_42f0:;
   cpu.cycles += 18; F_430e_human_find_target();
+  if (_skip430e_tail) { _skip430e_tail = 0; return; }
   cpu.D[0] = (uint32_t)(int32_t)8; cpu.cycles += 4; move_flags32(cpu.D[0]);
   { uint8_t _d = RD8(cpu.A[5] + 0x69); cpu.cycles += 16; cmp_flags8(_d, 0x5); }
   pump_loop_tick();
@@ -8088,7 +8178,7 @@ static void __attribute__((used)) F_430e_human_find_target(void) {
   pump_loop_tick();
   if (((~(cpu.SR>>3))&1)) { cpu.cycles += 10; goto L_4370; } cpu.cycles += 8;
   L_436a:;
-  cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
+  cpu.cycles += 8; _skip430e_tail = 1;
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   L_4370:;
   { uint32_t _r = (cpu.D[2] & 0xFFFF) * 0x76; cpu.D[2] = _r; uint16_t _x = cpu.SR & 0x0010; cpu.SR &= ~0x000F; cpu.SR |= _x; if (_r == 0) cpu.SR |= 0x0004; if (_r & 0x80000000) cpu.SR |= 0x0008; cpu.cycles += 38; }
@@ -8941,9 +9031,9 @@ static void __attribute__((used)) F_4b14_offscreen_arrow_draw(void) {
   { uint8_t _v = cpu.D[0] & 0xFF; WR8(cpu.A[5] + 0x7, _v); cpu.cycles += 12; move_flags8(_v); }
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (16-2)) & 1; uint16_t _r = (_v << 2) & 0xFFFF; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if ((int16_t)_r < 0) cpu.SR |= 0x0008; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
   cpu.A[1] = 0x1C4A8; cpu.cycles += 12;
-  uint32_t _meabase8326 = cpu.A[1] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF);
-  cpu.D[0] = (uint32_t)(int32_t)(int16_t)RD16(_meabase8326);
-  cpu.D[1] = (uint32_t)(int32_t)(int16_t)RD16((_meabase8326)+2);
+  uint32_t _meabase8410 = cpu.A[1] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF);
+  cpu.D[0] = (uint32_t)(int32_t)(int16_t)RD16(_meabase8410);
+  cpu.D[1] = (uint32_t)(int32_t)(int16_t)RD16((_meabase8410)+2);
   cpu.cycles += 26;
   { cpu.cycles += 4; tst_flags16(cpu.D[0] & 0xFFFF); }
   pump_loop_tick();
@@ -11635,9 +11725,7 @@ static void __attribute__((used)) F_683c_rink_object_hook(void) {
   { uint16_t _r; add_flags16(cpu.D[3] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   cpu.A[0] = 0x67B2; cpu.cycles += 8;
   cpu.A[0] += (uint32_t)(int32_t)(int16_t)RD16(cpu.A[0] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.cycles += 16;
-  { uint32_t _v = cpu.A[0]; WR32(cpu.A[7] + 0x6, _v); cpu.cycles += 16; move_flags32(_v); }
-  { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
-  { cpu.A[0] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  { uint32_t _hook = cpu.A[0]; { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); } { cpu.A[0] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; } cpu.A[7] += 4; cpu.cycles += 8; dispatch(_hook); return; }
   L_686a:;
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_686c_rink_shark_spawn();
@@ -15325,7 +15413,7 @@ static void __attribute__((used)) F_8d6e_island_8d6e(void) {
   { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
   L_8e1e:;
   { cpu.cycles += 12; tst_flags16(RD16(cpu.A[6] - 0xC)); }
-  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; F_8e94_scoreboard_menu_input(); return; } cpu.cycles += 8;
+  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; F_8e94_scoreboard_menu_input(); if (_menuExit8e94) { _menuExit8e94 = 0; return; } goto F_8d6e_island_8d6e_top; } cpu.cycles += 8;
   { uint16_t _r = (cpu.D[0] & 0xFFFF) & 0xF0; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 8; and_flags16(_r); }
   pump_loop_tick();
   if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_8e3c; } cpu.cycles += 8;
@@ -15407,10 +15495,11 @@ static void __attribute__((used)) F_8e94_scoreboard_menu_input(void) {
   { if (cpu.D[0] & (1u<<5)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; cpu.cycles += 10; }
   pump_loop_tick();
   if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_8eca; } cpu.cycles += 8;
-  cpu.cycles += 10; F_8d6e_island_8d6e(); return;
+  cpu.cycles += 10; return;
   L_8eca:;
   { uint16_t _v = cpu.D[1] & 0xFFFF; cpu.A[7] -= 2; WR16(cpu.A[7], _v); cpu.cycles += 8; move_flags16(_v); }
   cpu.D[1] = (uint32_t)(int32_t)32; cpu.cycles += 4; move_flags32(cpu.D[1]);
+  _menuExit8e94 = 1;
   cpu.cycles += 24; F_149cc_fade_out_start();
   L_8ed4:;
   cpu.cycles += 24; F_14abe_fade_busy();
@@ -15829,9 +15918,9 @@ static void __attribute__((used)) F_928c_phase_goal_step(void) {
   { uint16_t _v = RD16(0xFFC2B6); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0x929E + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_929E = RD32(0x929E + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_929E);
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_929E); return; }
   F_92b6_island_92b6();
 }
 static void __attribute__((used)) F_92b6_island_92b6(void) {
@@ -15953,6 +16042,29 @@ static void __attribute__((used)) F_9356_phase_goal_blink(void) {
   L_93e4:;
   { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
   cpu.cycles += 10; F_92b6_island_92b6(); return;
+  F_93ea_pea_93ea();
+}
+static void __attribute__((used)) F_93ea_pea_93ea(void) {
+  cpu.cycles += 18; F_931c_phase_demon_net_sounds();
+  cpu.A[5] = 0xFFFFB1C0; cpu.cycles += 8;
+  { cpu.cycles += 16; tst_flags32(RD32(0xFFB3CA)); }
+  pump_loop_tick();
+  if ((cpu.SR&0x0008)) { cpu.cycles += 10; goto L_93fc; } cpu.cycles += 8;
+  cpu.A[5] = 0xFFFFB19C; cpu.cycles += 8;
+  L_93fc:;
+  cpu.A[5] = cpu.A[5] + 0x18; cpu.cycles += 8;
+  { uint32_t _ea = cpu.A[5] + 0x6; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b | (1<<7)); cpu.cycles += 20; }
+  cpu.A[5] = cpu.A[5] - 0x18; cpu.cycles += 8;
+  { WR16(cpu.A[5] + 0x14, 0x1E0); cpu.cycles += 16; move_flags16(0x1E0); }
+  { cpu.cycles += 24; cmp_flags32(RD32(0xFFC640), 0xFFFFB8AC); }
+  pump_loop_tick();
+  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_9422; } cpu.cycles += 8;
+  cpu.D[0] = (uint32_t)(int32_t)26; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  cpu.cycles += 24; F_13cee_sound_play();
+  L_9422:;
+  { uint16_t _r; add_flags16(RD16(0xFFC2B6), 0x1, &_r); WR16(0xFFC2B6, _r); cpu.cycles += 16; }
+  cpu.cycles += 24; F_26f6_clock_widget_erase();
+  cpu.cycles += 10; F_92b6_island_92b6(); return;
   F_9430_phase_goal_panel_show();
 }
 static void __attribute__((used)) F_9430_phase_goal_panel_show(void) {
@@ -16003,6 +16115,14 @@ static void __attribute__((used)) F_948e_phase_goal_panel_wait(void) {
   if ((((cpu.SR>>3)&1)!=((cpu.SR>>1)&1))) { cpu.cycles += 10; goto L_94a4; } cpu.cycles += 8;
   { uint16_t _r; add_flags16(RD16(0xFFC2B6), 0x1, &_r); WR16(0xFFC2B6, _r); cpu.cycles += 16; }
   L_94a4:;
+  cpu.cycles += 10; F_92b6_island_92b6(); return;
+  F_94a8_pea_94a8();
+}
+static void __attribute__((used)) F_94a8_pea_94a8(void) {
+  cpu.D[0] &= 0xFFFFFF00; cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 4;
+  cpu.cycles += 24; F_abce_faceoff_spot_set();
+  cpu.cycles += 24; F_95ac_phase_panel_erase();
+  { uint16_t _v = 0xFFFF; WR16(0xFFC2B6, _v); cpu.cycles += 16; move_flags16(_v); }
   cpu.cycles += 10; F_92b6_island_92b6(); return;
   F_94c0_phase_panel();
 }
@@ -17906,9 +18026,9 @@ static void __attribute__((used)) F_a6c2_phase_penalty_call(void) {
   { uint16_t _v = RD16(0xFFC2F0); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xA6DE + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_A6DE = RD32(0xA6DE + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_A6DE);
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_A6DE); return; }
   F_a6ea_island_a6ea();
 }
 static void __attribute__((used)) F_a6ea_island_a6ea(void) {
@@ -17969,6 +18089,11 @@ static void __attribute__((used)) F_a73a_phase_penalty_call_banner(void) {
   cpu.A[5] = 0xFFFFC2DC; cpu.cycles += 8;
   { uint32_t _ea = cpu.A[5] + 0x13; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b & ~(1<<7)); cpu.cycles += 20; }
   L_a776:;
+  cpu.cycles += 10; F_a6ea_island_a6ea(); return;
+  F_a77a_pea_a77a();
+}
+static void __attribute__((used)) F_a77a_pea_a77a(void) {
+  WR16(0xFFC2F0, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
   cpu.cycles += 10; F_a6ea_island_a6ea(); return;
   F_a782_penalty_icon_timer();
 }
@@ -18483,9 +18608,9 @@ static void __attribute__((used)) F_ac1c_phase_faceoff_step(void) {
   { int16_t _r = (int8_t)(cpu.D[1] & 0xFF); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | ((uint16_t)_r); cpu.cycles += 4; tst_flags16((uint16_t)_r); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xAC30 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_AC30 = RD32(0xAC30 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_AC30);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_AC30); return; }
   F_ac54_island_ac54();
 }
 static void __attribute__((used)) F_ac54_island_ac54(void) {
@@ -18691,11 +18816,21 @@ static void __attribute__((used)) F_ae36_phase_faceoff_portrait_wait(void) {
   { uint32_t _ea = cpu.A[5] + 0x6; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b | (1<<7)); cpu.cycles += 20; }
   L_ae54:;
   cpu.cycles += 10; F_ac54_island_ac54(); return;
+  F_ae58_pea_ae58();
+}
+static void __attribute__((used)) F_ae58_pea_ae58(void) {
+  cpu.A[5] = 0xFFFFBD56; cpu.cycles += 8;
+  { cpu.cycles += 16; cmp_flags16(RD16(cpu.A[5] + 0x8), 0x380); }
+  if ((((cpu.SR>>3)&1)!=((cpu.SR>>1)&1))) { cpu.cycles += 10; F_ae72_island_ae72(); return; } cpu.cycles += 8;
+  cpu.A[5] = 0xFFFFB3C2; cpu.cycles += 8;
   F_ae68_faceoff_release_puck();
 }
 static void __attribute__((used)) F_ae68_faceoff_release_puck(void) {
   { uint32_t _ea = cpu.A[5] + 0x3D; uint8_t _b = RD8(_ea); if (_b & (1<<5)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b & ~(1<<5)); cpu.cycles += 20; }
   { uint8_t _r; add_flags8(RD8(0xFFC31C), 0x1, &_r); WR8(0xFFC31C, _r); cpu.cycles += 16; }
+  F_ae72_island_ae72();
+}
+static void __attribute__((used)) F_ae72_island_ae72(void) {
   cpu.cycles += 10; F_ac54_island_ac54(); return;
   F_ae76_phase_faceoff_portrait_hold();
 }
@@ -18723,6 +18858,17 @@ static void __attribute__((used)) F_ae98_phase_faceoff_portrait_resume(void) {
   cpu.A[5] = 0xFFFFBD56; cpu.cycles += 8;
   { uint32_t _ea = cpu.A[5] + 0x6; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b | (1<<7)); cpu.cycles += 20; }
   L_aeb6:;
+  cpu.cycles += 10; F_ac54_island_ac54(); return;
+  F_aeba_pea_aeba();
+}
+static void __attribute__((used)) F_aeba_pea_aeba(void) {
+  cpu.A[5] = 0xFFFFBD56; cpu.cycles += 8;
+  { uint8_t _b = RD8(cpu.A[5] + 0x6); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; cpu.cycles += 16; }
+  pump_loop_tick();
+  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_aed0; } cpu.cycles += 8;
+  { uint32_t _ea = cpu.A[5] + 0x13; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b & ~(1<<7)); cpu.cycles += 20; }
+  { uint8_t _r; add_flags8(RD8(0xFFC31C), 0x1, &_r); WR8(0xFFC31C, _r); cpu.cycles += 16; }
+  L_aed0:;
   cpu.cycles += 10; F_ac54_island_ac54(); return;
   F_aed4_phase_faceoff_land();
 }
@@ -21214,8 +21360,7 @@ static void __attribute__((used)) F_c82a_phase_note_carrier(void) {
 }
 static void __attribute__((used)) F_c84a_puck_rules(void) {
   { uint16_t _d = RD16(0xFFC60A); cpu.cycles += 16; cmp_flags16(_d, 0x0); }
-  pump_loop_tick();
-  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_ca10; } cpu.cycles += 12;
+  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; F_ca10_island_ca10(); return; } cpu.cycles += 12;
   { uint16_t _v = cpu.D[0] & 0xFFFF; cpu.A[7] -= 2; WR16(cpu.A[7], _v); cpu.cycles += 8; move_flags16(_v); }
   { uint32_t _v = cpu.A[5]; cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 12; move_flags32(_v); }
   { uint8_t _b = RD8(cpu.A[5] + 0x3D); if (_b & (1<<0)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; cpu.cycles += 16; }
@@ -21235,8 +21380,7 @@ static void __attribute__((used)) F_c84a_puck_rules(void) {
   { uint16_t _v = RD16(0xFFC3E6); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; sub_flags16(cpu.D[1] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { cpu.cycles += 8; cmp_flags16(cpu.D[1] & 0xFFFF, 0xF); }
-  pump_loop_tick();
-  if ((~(cpu.SR)&1)) { cpu.cycles += 10; goto L_c9c6; } cpu.cycles += 12;
+  if ((~(cpu.SR)&1)) { cpu.cycles += 10; F_c9c6_island_c9c6(); return; } cpu.cycles += 12;
   L_c888:;
   { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
   { cpu.A[7] -= 2; WR16(cpu.A[7], 0x0); cpu.cycles += 12; move_flags16(0x0); }
@@ -21323,10 +21467,55 @@ static void __attribute__((used)) F_c84a_puck_rules(void) {
   { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xC93C + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_C93C = RD32(0xC93C + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_C93C);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
+    cpu.cycles += 16; dispatch(_jt_C93C); return; }
+  F_c948_pea_c948();
+}
+static void __attribute__((used)) F_c948_pea_c948(void) {
+  { uint16_t _v = RD16(0xFFC3E2); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
+  { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  { uint32_t _jt_C958 = RD32(0xC958 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_C958);
+  { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
+    cpu.cycles += 16; dispatch(_jt_C958); return; }
+  F_c960_pea_c960();
+}
+static void __attribute__((used)) F_c960_pea_c960(void) {
+  { uint32_t _v = cpu.A[5]; cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 12; move_flags32(_v); }
+  { uint16_t _v = cpu.D[0] & 0xFFFF; cpu.A[7] -= 2; WR16(cpu.A[7], _v); cpu.cycles += 8; move_flags16(_v); }
+  cpu.A[5] = 0xFFFFC3C8; cpu.cycles += 8;
+  { uint32_t _ea = cpu.A[5] + 0x13; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b | (1<<7)); cpu.cycles += 20; }
+  { uint32_t _ea = cpu.A[5] + 0x6; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b | (1<<7)); cpu.cycles += 20; }
+  { uint16_t _v = RD16(cpu.A[7]); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
+  cpu.cycles += 24; F_afac_overlay_update();
+  cpu.A[1] = 0x0; cpu.cycles += 12;
+  cpu.cycles += 24; F_afbc_overlay_draw();
+  cpu.A[5] = 0xFFFFB3C2; cpu.cycles += 8;
+  { uint32_t _v = RD32(cpu.A[5]); cpu.D[0] = _v; cpu.cycles += 12; move_flags32(_v); }
+  { uint32_t _v = cpu.D[0]; uint32_t _lo = (_v >> 7) & 1; int32_t _r = (int32_t)_v >> 8; cpu.D[0] = (uint32_t)_r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r < 0) cpu.SR |= 0x0008; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (8 + 2*8); }
+  { uint32_t _v = RD32(cpu.A[5] + 0x8); cpu.D[1] = _v; cpu.cycles += 16; move_flags32(_v); }
+  { uint32_t _v = cpu.D[1]; uint32_t _lo = (_v >> 7) & 1; int32_t _r = (int32_t)_v >> 8; cpu.D[1] = (uint32_t)_r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r < 0) cpu.SR |= 0x0008; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (8 + 2*8); }
+  { uint16_t _r; sub_flags16(0, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  { uint16_t _v = cpu.D[0] & 0xFFFF; WR16(0xFFC3EA, _v); cpu.cycles += 12; move_flags16(_v); }
+  { uint16_t _v = cpu.D[1] & 0xFFFF; WR16(0xFFC3EC, _v); cpu.cycles += 12; move_flags16(_v); }
+  { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
+  { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  { uint16_t _r; add_flags16(RD16(0xFFC3E2), 0x1, &_r); WR16(0xFFC3E2, _r); cpu.cycles += 16; }
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
-  L_c9c6:;
+  F_c9aa_pea_c9aa();
+}
+static void __attribute__((used)) F_c9aa_pea_c9aa(void) {
+  { uint32_t _v = cpu.A[5]; cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 12; move_flags32(_v); }
+  cpu.A[5] = 0xFFFFC3C8; cpu.cycles += 8;
+  cpu.cycles += 24; F_afac_overlay_update();
+  cpu.A[1] = 0x0; cpu.cycles += 12;
+  cpu.cycles += 24; F_afbc_overlay_draw();
+  { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+  F_c9c6_island_c9c6();
+}
+static void __attribute__((used)) F_c9c6_island_c9c6(void) {
   { uint16_t _v = 0xFFFF; WR16(0xFFC3E8, _v); cpu.cycles += 16; move_flags16(_v); }
   cpu.A[5] = 0xFFFFB3C2; cpu.cycles += 8;
   { uint32_t _v = RD32(cpu.A[5]); cpu.D[0] = _v; cpu.cycles += 12; move_flags32(_v); }
@@ -21337,10 +21526,26 @@ static void __attribute__((used)) F_c84a_puck_rules(void) {
   { uint16_t _v = cpu.D[1] & 0xFFFF; WR16(0xFFC3EC, _v); cpu.cycles += 12; move_flags16(_v); }
   { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
   { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
+  F_c9e6_pea_c9e6();
+}
+static void __attribute__((used)) F_c9e6_pea_c9e6(void) {
   { uint16_t _v = 0x8; WR16(0xFFC60A, _v); cpu.cycles += 16; move_flags16(_v); }
   WR16(0xFFC3E2, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
-  L_ca10:;
+  F_c9f2_pea_c9f2();
+}
+static void __attribute__((used)) F_c9f2_pea_c9f2(void) {
+  { cpu.cycles += 12; tst_flags16(RD16(0xFFC3E2)); }
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; F_ca10_island_ca10(); return; } cpu.cycles += 8;
+  { uint32_t _v = cpu.A[5]; cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 12; move_flags32(_v); }
+  cpu.A[5] = 0xFFFFC3C8; cpu.cycles += 8;
+  { uint32_t _ea = cpu.A[5] + 0x13; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b & ~(1<<7)); cpu.cycles += 20; }
+  { uint32_t _ea = cpu.A[5] + 0x6; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b & ~(1<<7)); cpu.cycles += 20; }
+  { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  WR16(0xFFC3E2, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
+  F_ca10_island_ca10();
+}
+static void __attribute__((used)) F_ca10_island_ca10(void) {
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_ca12_phase_stoppage();
 }
@@ -21348,9 +21553,9 @@ static void __attribute__((used)) F_ca12_phase_stoppage(void) {
   { uint16_t _v = RD16(0xFFC3E2); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xCA22 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_CA22 = RD32(0xCA22 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_CA22);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_CA22); return; }
   F_ca2e_phase_stoppage_start();
 }
 static void __attribute__((used)) F_ca2e_phase_stoppage_start(void) {
@@ -21406,6 +21611,24 @@ static void __attribute__((used)) F_ca64_phase_stoppage_banner(void) {
   if ((((cpu.SR>>3)&1)!=((cpu.SR>>1)&1))) { cpu.cycles += 10; goto L_cad4; } cpu.cycles += 8;
   { uint16_t _r; add_flags16(RD16(0xFFC3E2), 0x1, &_r); WR16(0xFFC3E2, _r); cpu.cycles += 16; }
   L_cad4:;
+  { uint16_t _v = RD16(0xFFC3E2); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
+  { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+  F_cadc_pea_cadc();
+}
+static void __attribute__((used)) F_cadc_pea_cadc(void) {
+  { uint32_t _v = cpu.A[5]; cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 12; move_flags32(_v); }
+  cpu.A[5] = 0xFFFFC3C8; cpu.cycles += 8;
+  { uint32_t _ea = cpu.A[5] + 0x13; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b & ~(1<<7)); cpu.cycles += 20; }
+  { uint16_t _v = RD16(0xFFC3EA); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
+  cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | (0x174 & 0xFFFF); cpu.cycles += 8; move_flags16(cpu.D[1] & 0xFFFF);
+  { cpu.cycles += 12; tst_flags16(RD16(0xFFC3EC)); }
+  pump_loop_tick();
+  if (((~(cpu.SR>>3))&1)) { cpu.cycles += 10; goto L_caf8; } cpu.cycles += 8;
+  { uint16_t _r; sub_flags16(0, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  L_caf8:;
+  cpu.cycles += 24; F_af1c_phase_nearest_spot();
+  WR16(0xFFC3E2, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
   { uint16_t _v = RD16(0xFFC3E2); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
@@ -22817,9 +23040,9 @@ static void __attribute__((used)) F_d984_fight_state_dispatch(void) {
   if ((cpu.SR&0x0008)) { cpu.cycles += 10; goto L_d9b6; } cpu.cycles += 8;
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xD996 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_D996 = RD32(0xD996 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_D996);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_D996); return; }
   L_d9b6:;
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_d9b8_fight_walk_in();
@@ -23683,20 +23906,62 @@ static void __attribute__((used)) F_e31c_fight_result_text(void) {
   { uint16_t _v = RD16(cpu.A[6] - 0xF0); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xE32E + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_E32E = RD32(0xE32E + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_E32E);
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_E32E); return; }
+  F_e33e_pea_e33e();
+}
+static void __attribute__((used)) F_e33e_pea_e33e(void) {
+  cpu.D[1] = (uint32_t)(int32_t)17; cpu.cycles += 4; move_flags32(cpu.D[1]);
+  cpu.D[2] = (uint32_t)(int32_t)9; cpu.cycles += 4; move_flags32(cpu.D[2]);
+  cpu.A[0] = 0x50CAB; cpu.cycles += 12;
+  cpu.cycles += 10; F_e392_island_e392(); return;
+  F_e34a_pea_e34a();
+}
+static void __attribute__((used)) F_e34a_pea_e34a(void) {
+  cpu.D[1] = (uint32_t)(int32_t)15; cpu.cycles += 4; move_flags32(cpu.D[1]);
+  cpu.D[2] = (uint32_t)(int32_t)9; cpu.cycles += 4; move_flags32(cpu.D[2]);
+  cpu.A[0] = 0x50CB1; cpu.cycles += 12;
+  cpu.cycles += 10; F_e392_island_e392(); return;
+  F_e356_pea_e356();
+}
+static void __attribute__((used)) F_e356_pea_e356(void) {
+  cpu.A[5] = RD32(cpu.A[6] - 0xF4); cpu.cycles += 16;
+  cpu.A[0] = RD32(cpu.A[5] + 0x2C); cpu.cycles += 16;
+  cpu.A[0] = RD32(cpu.A[0]); cpu.cycles += 12;
+  { uint32_t _v = cpu.A[0]; cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 12; move_flags32(_v); }
+  cpu.A[5] = 0x22D66; cpu.cycles += 12;
+  cpu.cycles += 24; F_14c14_text_width();
+  { cpu.A[0] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  cpu.D[1] = (uint32_t)(int32_t)40; cpu.cycles += 4; move_flags32(cpu.D[1]);
+  { uint16_t _r; sub_flags16(cpu.D[1] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (1-1)) & 1; uint16_t _r = _v >> 1; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*1); }
+  cpu.D[2] = (uint32_t)(int32_t)8; cpu.cycles += 4; move_flags32(cpu.D[2]);
+  cpu.cycles += 18; F_e390_island_e390();
+  cpu.D[1] = (uint32_t)(int32_t)17; cpu.cycles += 4; move_flags32(cpu.D[1]);
+  cpu.D[2] = (uint32_t)(int32_t)10; cpu.cycles += 4; move_flags32(cpu.D[2]);
+  cpu.A[0] = 0x50CBB; cpu.cycles += 12;
+  cpu.cycles += 10; F_e392_island_e392(); return;
   F_e386_island_e386();
 }
 static void __attribute__((used)) F_e386_island_e386(void) {
   cpu.D[1] = (uint32_t)(int32_t)17; cpu.cycles += 4; move_flags32(cpu.D[1]);
   cpu.D[2] = (uint32_t)(int32_t)9; cpu.cycles += 4; move_flags32(cpu.D[2]);
   cpu.A[0] = 0x50CC1; cpu.cycles += 12;
+  F_e390_island_e390();
+}
+static void __attribute__((used)) F_e390_island_e390(void) {
   { uint32_t _v = cpu.A[5]; cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 12; move_flags32(_v); }
+  F_e392_island_e392();
+}
+static void __attribute__((used)) F_e392_island_e392(void) {
   cpu.D[3] = (uint32_t)(int32_t)96; cpu.cycles += 4; move_flags32(cpu.D[3]);
   cpu.A[1] = 0xFFFFB0CA; cpu.cycles += 8;
   cpu.A[5] = 0x22D66; cpu.cycles += 12;
   cpu.cycles += 24; F_14cae_draw_text();
+  F_e3a4_pea_e3a4();
+}
+static void __attribute__((used)) F_e3a4_pea_e3a4(void) {
   { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_e3a8_fight_card();
@@ -23866,8 +24131,64 @@ static void __attribute__((used)) F_e510_fight_card_joke_count(void) {
   { uint16_t _v = cpu.D[0] & 0xFFFF; cpu.A[7] -= 2; WR16(cpu.A[7], _v); cpu.cycles += 8; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[3] & 0xFFFF, cpu.D[3] & 0xFFFF, &_r); cpu.D[3] = (cpu.D[3] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[3] & 0xFFFF, cpu.D[3] & 0xFFFF, &_r); cpu.D[3] = (cpu.D[3] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xE51E + (int32_t)(int16_t)(cpu.D[3] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_E51E = RD32(0xE51E + (int32_t)(int16_t)(cpu.D[3] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_E51E);
   { uint16_t _v = cpu.D[3] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[3] = (cpu.D[3] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
+    cpu.cycles += 16; dispatch(_jt_E51E); return; }
+  F_e52e_pea_e52e();
+}
+static void __attribute__((used)) F_e52e_pea_e52e(void) {
+  cpu.D[0] = (uint32_t)(int32_t)0; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  { cpu.cycles += 16; cmp_flags16(RD16(cpu.A[5] + 0x30), 0x3C00); }
+  pump_loop_tick();
+  if ((~(cpu.SR)&1)) { cpu.cycles += 10; goto L_e53a; } cpu.cycles += 8;
+  { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, 0x1, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  L_e53a:;
+  cpu.cycles += 10; F_e57a_island_e57a(); return;
+  F_e53c_pea_e53c();
+}
+static void __attribute__((used)) F_e53c_pea_e53c(void) {
+  cpu.D[0] = (uint32_t)(int32_t)0; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  { cpu.cycles += 16; cmp_flags16(RD16(cpu.A[4] + 0x42), 0x4); }
+  pump_loop_tick();
+  if ((cpu.SR&0x0001)) { cpu.cycles += 10; goto L_e552; } cpu.cycles += 8;
+  { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, 0x1, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  { cpu.cycles += 16; cmp_flags16(RD16(cpu.A[4] + 0x42), 0x8); }
+  pump_loop_tick();
+  if ((cpu.SR&0x0001)) { cpu.cycles += 10; goto L_e552; } cpu.cycles += 8;
+  { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, 0x1, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  L_e552:;
+  cpu.cycles += 10; F_e57a_island_e57a(); return;
+  F_e554_pea_e554();
+}
+static void __attribute__((used)) F_e554_pea_e554(void) {
+  cpu.D[0] = (uint32_t)(int32_t)0; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  { cpu.cycles += 16; tst_flags32(RD32(cpu.A[6] - 0xF4)); }
+  pump_loop_tick();
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; goto L_e564; } cpu.cycles += 8;
+  { cpu.cycles += 18; cmpa_flags32(cpu.A[5], (int32_t)RD32(cpu.A[6] - 0xF4)); }
+  pump_loop_tick();
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; goto L_e564; } cpu.cycles += 8;
+  { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, 0x1, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  L_e564:;
+  cpu.cycles += 10; F_e57a_island_e57a(); return;
+  F_e566_pea_e566();
+}
+static void __attribute__((used)) F_e566_pea_e566(void) {
+  cpu.D[0] = (uint32_t)(int32_t)0; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  { uint16_t _v = RD16(cpu.A[5] + 0x42); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
+  { cpu.cycles += 8; cmp_flags16(cpu.D[1] & 0xFFFF, 0xA); }
+  pump_loop_tick();
+  if ((cpu.SR&0x0005)) { cpu.cycles += 10; goto L_e574; } cpu.cycles += 8;
+  cpu.D[1] = (uint32_t)(int32_t)10; cpu.cycles += 4; move_flags32(cpu.D[1]);
+  L_e574:;
+  cpu.cycles += 24; F_4bd6_rng_main_range();
+  F_e57a_island_e57a();
+}
+static void __attribute__((used)) F_e57a_island_e57a(void) {
+  { uint16_t _v = RD16(cpu.A[7]); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
+  cpu.D[2] = (uint32_t)(int32_t)18; cpu.cycles += 4; move_flags32(cpu.D[2]);
+  cpu.cycles += 18; F_e586_island_e586();
+  { uint16_t _v = RD16(cpu.A[7]); cpu.A[7] += 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_e586_island_e586();
 }
@@ -25538,8 +25859,7 @@ static void __attribute__((used)) F_f59e_match_cpu_special_play(void) {
   { uint8_t _v = RD8(cpu.A[5] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[4] = (cpu.D[4] & 0xFFFFFF00) | _v; cpu.cycles += 14; move_flags8(_v); }
   { int16_t _r = (int8_t)(cpu.D[4] & 0xFF); cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | ((uint16_t)_r); cpu.cycles += 4; tst_flags16((uint16_t)_r); }
   { cpu.cycles += 8; cmp_flags8(cpu.D[4] & 0xFF, 0xB); }
-  pump_loop_tick();
-  if ((cpu.SR&0x0004)) { cpu.cycles += 10; goto L_f6a0; } cpu.cycles += 12;
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; F_f6a0_island_f6a0(); return; } cpu.cycles += 12;
   L_f5f2:;
   { cpu.cycles += 4; tst_flags16(cpu.D[1] & 0xFFFF); }
   pump_loop_tick();
@@ -25551,8 +25871,7 @@ static void __attribute__((used)) F_f59e_match_cpu_special_play(void) {
   pump_loop_tick();
   if ((cpu.SR&0x0004)) { cpu.cycles += 10; goto L_f608; } cpu.cycles += 8;
   cpu.D[4] = (uint32_t)(int32_t)10; cpu.cycles += 4; move_flags32(cpu.D[4]);
-  pump_loop_tick();
-  cpu.cycles += 10; goto L_f6a0;
+  cpu.cycles += 10; F_f6a0_island_f6a0(); return;
   L_f608:;
   cpu.cycles += 24; F_4bc6_rng_main_next();
   { uint16_t _r = (cpu.D[0] & 0xFFFF) & 0x3; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 8; and_flags16(_r); }
@@ -25566,20 +25885,49 @@ static void __attribute__((used)) F_f59e_match_cpu_special_play(void) {
   { int16_t _r = (int8_t)(cpu.D[0] & 0xFF); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | ((uint16_t)_r); cpu.cycles += 4; tst_flags16((uint16_t)_r); }
   { uint16_t _r; sub_flags16(cpu.D[0] & 0xFFFF, 0x1, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { cpu.cycles += 8; cmp_flags16(cpu.D[0] & 0xFFFF, 0x3); }
-  pump_loop_tick();
-  if ((~(cpu.SR)&1)) { cpu.cycles += 10; goto L_f6a4; } cpu.cycles += 12;
+  if ((~(cpu.SR)&1)) { cpu.cycles += 10; F_f6a4_pea_f6a4(); return; } cpu.cycles += 12;
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, 0x330, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 8; }
   L_f62e:;
   { uint8_t _v = RD8(cpu.A[5] + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.D[4] = (cpu.D[4] & 0xFFFFFF00) | _v; cpu.cycles += 14; move_flags8(_v); }
   { int16_t _r = (int8_t)(cpu.D[4] & 0xFF); cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | ((uint16_t)_r); cpu.cycles += 4; tst_flags16((uint16_t)_r); }
   { uint16_t _r; add_flags16(cpu.D[4] & 0xFFFF, cpu.D[4] & 0xFFFF, &_r); cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[4] & 0xFFFF, cpu.D[4] & 0xFFFF, &_r); cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xF640 + (int32_t)(int16_t)(cpu.D[4] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_F640 = RD32(0xF640 + (int32_t)(int16_t)(cpu.D[4] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_F640);
   { uint16_t _v = cpu.D[4] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
-  L_f6a0:;
+    cpu.cycles += 16; dispatch(_jt_F640); return; }
+  F_f670_pea_f670();
+}
+static void __attribute__((used)) F_f670_pea_f670(void) {
+  { cpu.cycles += 12; tst_flags16(RD16(0xFFBD8E)); }
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; F_f6a4_pea_f6a4(); return; } cpu.cycles += 8;
+  F_f676_pea_f676();
+}
+static void __attribute__((used)) F_f676_pea_f676(void) {
+  { cpu.cycles += 14; cmpa_flags32(cpu.A[5], (int32_t)(int16_t)RD16(0xFFBD8E)); }
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; F_f6a4_pea_f6a4(); return; } cpu.cycles += 8;
+  cpu.cycles += 10; F_f68a_pea_f68a(); return;
+  F_f67e_pea_f67e();
+}
+static void __attribute__((used)) F_f67e_pea_f67e(void) {
+  cpu.cycles += 24; F_a23a_team_box_count();
+  { cpu.cycles += 8; cmp_flags16(cpu.D[0] & 0xFFFF, 0x2); }
+  if ((cpu.SR&0x0001)) { cpu.cycles += 10; F_f6a4_pea_f6a4(); return; } cpu.cycles += 8;
+  F_f68a_pea_f68a();
+}
+static void __attribute__((used)) F_f68a_pea_f68a(void) {
+  cpu.cycles += 24; F_4bc6_rng_main_next();
+  { uint16_t _r; add_flags16(cpu.D[4] & 0xFFFF, cpu.D[4] & 0xFFFF, &_r); cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _r; cpu.cycles += 4; }
+  cpu.A[0] = 0x1E9D8; cpu.cycles += 12;
+  { cpu.cycles += 14; cmp_flags16(cpu.D[0] & 0xFFFF, RD16(cpu.A[0] + (int32_t)(int16_t)(cpu.D[4] & 0xFFFF))); }
+  if ((~(cpu.SR)&1)) { cpu.cycles += 10; F_f6a4_pea_f6a4(); return; } cpu.cycles += 8;
+  { uint16_t _v = cpu.D[4] & 0xFFFF; uint32_t _lo = (_v >> (1-1)) & 1; uint16_t _r = _v >> 1; cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*1); }
+  F_f6a0_island_f6a0();
+}
+static void __attribute__((used)) F_f6a0_island_f6a0(void) {
   { uint8_t _v = cpu.D[4] & 0xFF; WR8(cpu.A[5] + 0x4A5, _v); cpu.cycles += 12; move_flags8(_v); }
-  L_f6a4:;
+  F_f6a4_pea_f6a4();
+}
+static void __attribute__((used)) F_f6a4_pea_f6a4(void) {
   { uint32_t _v = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.D[4] = _v; cpu.cycles += 12; move_flags32(_v); }
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_f6a8_player_substitute();
@@ -25968,7 +26316,7 @@ static void __attribute__((used)) F_f9da_rink_camera_target(void) {
   cpu.cycles += 24; F_c84a_puck_rules();
   { uint16_t _v = RD16(cpu.A[7]); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _v; cpu.cycles += 8; move_flags16(_v); }
   cpu.cycles += 18; F_fc58_rink_phase_step();
-  F_faa0_rink_draws();
+  if (_skipPhaseUnwind) { _skipPhaseUnwind = 0; } else { F_faa0_rink_draws(); }
 }
 static void __attribute__((used)) F_faa0_rink_draws(void) {
   cpu.A[5] = 0xFFFFB402; cpu.cycles += 8;
@@ -26065,6 +26413,7 @@ static void __attribute__((used)) F_fbe4_rink_attract_end(void) {
   cpu.D[0] = (uint32_t)(int32_t)1; cpu.cycles += 4; move_flags32(cpu.D[0]);
   L_fbf6:;
   { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  if (_skipPhaseUnwind) { WR32(_snapA7 + 4, _snapM); cpu.A[7] = _snapA7; }
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_fbfa_screen_07_instant_replay();
 }
@@ -26108,24 +26457,37 @@ static void __attribute__((used)) F_fc58_rink_phase_step(void) {
   { uint16_t _s = RD16(cpu.A[0]); cpu.A[0] += 2; uint16_t _r = (cpu.D[1] & 0xFFFF) | _s; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 8; or_flags16(_r); }
   pump_loop_tick();
   if ((cpu.SR&0x0004)) { cpu.cycles += 10; goto L_fc74; } cpu.cycles += 8;
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.cycles += 10; F_fb38_rink_exit(); return;
   L_fc74:;
   { uint16_t _v = RD16(0xFFC60A); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xFC84 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_FC84 = RD32(0xFC84 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_FC84);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_FC84); return; }
   F_fcc0_phase_phase_play();
 }
 static void __attribute__((used)) F_fcc0_phase_phase_play(void) {
   cpu.cycles += 24; F_48fc_pause_menu();
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xFCD2 + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_FCD2 = RD32(0xFCD2 + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_FCD2);
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_FCD2); return; }
+  F_fce2_pea_fce2();
+}
+static void __attribute__((used)) F_fce2_pea_fce2(void) {
+    cpu.cycles += 8;
+  cpu.D[0] = (uint32_t)(int32_t)10; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  cpu.cycles += 10; F_fb38_rink_exit(); return;
+  F_fcec_pea_fcec();
+}
+static void __attribute__((used)) F_fcec_pea_fcec(void) {
+    cpu.cycles += 8;
+  cpu.D[0] = (uint32_t)(int32_t)7; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  cpu.cycles += 10; F_fb38_rink_exit(); return;
   F_fcf6_phase_play_resume();
 }
 static void __attribute__((used)) F_fcf6_phase_play_resume(void) {
@@ -26168,9 +26530,28 @@ static void __attribute__((used)) F_fd4e_phase_phase_penalty(void) {
   { uint16_t _v = RD16(0xFFC60C); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xFD5E + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_FD5E = RD32(0xFD5E + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_FD5E);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_FD5E); return; }
+  F_fd66_pea_fd66();
+}
+static void __attribute__((used)) F_fd66_pea_fd66(void) {
+  { cpu.cycles += 12; tst_flags16(RD16(0xFFB06A)); }
+  pump_loop_tick();
+  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; goto L_fd86; } cpu.cycles += 8;
+  WR16(0xFFC60C, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
+  { uint16_t _v = 0x5; WR16(0xFFC60A, _v); cpu.cycles += 16; move_flags16(_v); }
+  cpu.A[5] = 0xFFFFC2DC; cpu.cycles += 12;
+  { uint32_t _ea = cpu.A[5] + 0x13; uint8_t _b = RD8(_ea); if (_b & (1<<7)) cpu.SR &= ~0x0004; else cpu.SR |= 0x0004; WR8(_ea, _b & ~(1<<7)); cpu.cycles += 20; }
+  cpu.cycles += 10; F_fe8c_phase_phase_period_end(); return;
+  L_fd86:;
+  cpu.cycles += 24; F_a6c2_phase_penalty_call();
+  if (((~(cpu.SR>>3))&1)) { cpu.cycles += 10; F_fdbc_island_fdbc(); return; } cpu.cycles += 8;
+  { uint16_t _r; add_flags16(RD16(0xFFC60C), 0x1, &_r); WR16(0xFFC60C, _r); cpu.cycles += 16; }
+  WR16(0xFFC608, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
+  WR16(0xFFC636, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
+  cpu.A[5] = 0xFFFFB402; cpu.cycles += 8;
+  cpu.A[4] = 0xFFFFB8AC; cpu.cycles += 8;
   F_fda2_island_fda2();
 }
 static void __attribute__((used)) F_fda2_island_fda2(void) {
@@ -26189,10 +26570,16 @@ static void __attribute__((used)) F_fda8_phase_penalty_next(void) {
 }
 static void __attribute__((used)) F_fdbc_island_fdbc(void) {
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
+  F_fdbe_pea_fdbe();
+}
+static void __attribute__((used)) F_fdbe_pea_fdbe(void) {
+  cpu.cycles += 24; F_102a6_phase_speech();
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; F_fdbc_island_fdbc(); return; } cpu.cycles += 8;
+  cpu.cycles += 10; F_fda8_phase_penalty_next(); return;
   F_fdc8_island_fdc8();
 }
 static void __attribute__((used)) F_fdc8_island_fdc8(void) {
-  cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
+    cpu.cycles += 8;
   cpu.D[0] = (uint32_t)(int32_t)17; cpu.cycles += 4; move_flags32(cpu.D[0]);
   cpu.cycles += 10; F_fb38_rink_exit(); return;
   F_fdd2_phase_phase_goal();
@@ -26201,9 +26588,32 @@ static void __attribute__((used)) F_fdd2_phase_phase_goal(void) {
   { uint16_t _v = RD16(0xFFC60C); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xFDE2 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_FDE2 = RD32(0xFDE2 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_FDE2);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
+    cpu.cycles += 16; dispatch(_jt_FDE2); return; }
+  F_fdea_pea_fdea();
+}
+static void __attribute__((used)) F_fdea_pea_fdea(void) {
+  cpu.cycles += 24; F_928c_phase_goal_step();
+  if (((~(cpu.SR>>3))&1)) { cpu.cycles += 10; F_fe12_island_fe12(); return; } cpu.cycles += 8;
+  WR16(0xFFC608, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
+  { uint8_t _v = RD8(0xFFB076); cpu.D[0] = (cpu.D[0] & 0xFFFFFF00) | _v; cpu.cycles += 12; move_flags8(_v); }
+  { cpu.cycles += 8; cmp_flags8(cpu.D[0] & 0xFF, 0x3); }
+  if ((!(cpu.SR&0x0004)&&(((cpu.SR>>3)&1)==((cpu.SR>>1)&1)))) { cpu.cycles += 10; F_fec6_phase_game_end(); return; } cpu.cycles += 12;
+  { cpu.cycles += 12; tst_flags16(RD16(0xFFCA1C)); }
+  if ((~(cpu.SR>>2)&1)) { cpu.cycles += 10; F_fe1c_phase_goal_exit(); return; } cpu.cycles += 8;
+  cpu.cycles += 18; F_10610_phase_setup_goal();
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; F_fe1c_phase_goal_exit(); return; } cpu.cycles += 8;
+  { uint16_t _r; add_flags16(RD16(0xFFC60C), 0x1, &_r); WR16(0xFFC60C, _r); cpu.cycles += 16; }
+  F_fe12_island_fe12();
+}
+static void __attribute__((used)) F_fe12_island_fe12(void) {
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
+  F_fe14_pea_fe14();
+}
+static void __attribute__((used)) F_fe14_pea_fe14(void) {
+  cpu.cycles += 24; F_102a6_phase_speech();
+  if ((cpu.SR&0x0004)) { cpu.cycles += 10; F_fe12_island_fe12(); return; } cpu.cycles += 8;
   F_fe1c_phase_goal_exit();
 }
 static void __attribute__((used)) F_fe1c_phase_goal_exit(void) {
@@ -26230,6 +26640,7 @@ static void __attribute__((used)) F_fe1c_phase_goal_exit(void) {
   { cpu.A[4] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
   L_fe5a:;
   { cpu.A[5] = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.cycles += 12; }
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.D[0] = (uint32_t)(int32_t)12; cpu.cycles += 4; move_flags32(cpu.D[0]);
   cpu.cycles += 10; F_fb38_rink_exit(); return;
@@ -26244,6 +26655,7 @@ static void __attribute__((used)) F_fe66_phase_phase_fight(void) {
   { cpu.cycles += 8; cmp_flags16(cpu.D[0] & 0xFFFF, 0xB4); }
   pump_loop_tick();
   if ((cpu.SR&0x0001)) { cpu.cycles += 10; goto L_fe8a; } cpu.cycles += 8;
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.D[0] = (uint32_t)(int32_t)18; cpu.cycles += 4; move_flags32(cpu.D[0]);
   cpu.cycles += 10; F_fb38_rink_exit(); return;
@@ -26255,9 +26667,9 @@ static void __attribute__((used)) F_fe8c_phase_phase_period_end(void) {
   { uint16_t _v = RD16(0xFFC60C); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xFE9C + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_FE9C = RD32(0xFE9C + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_FE9C);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_FE9C); return; }
   F_fea4_phase_period_end_wait();
 }
 static void __attribute__((used)) F_fea4_phase_period_end_wait(void) {
@@ -26342,6 +26754,7 @@ static void __attribute__((used)) F_ff84_phase_next_period(void) {
   cpu.cycles += 24; F_3960_team_period_change();
   cpu.cycles += 24; F_2524_phase_next_period_clock();
   cpu.D[0] = (uint32_t)(int32_t)14; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.cycles += 10; F_fb38_rink_exit(); return;
   F_ffa8_team_let_go();
@@ -26363,6 +26776,14 @@ static void __attribute__((used)) F_ffa8_team_let_go(void) {
   { uint16_t _c = (cpu.D[4] & 0xFFFF) - 1; cpu.D[4] = (cpu.D[4] & 0xFFFF0000) | _c; if (_c != 0xFFFF) { cpu.cycles += 10; goto L_ffb0; } cpu.cycles += 14; }
   { uint32_t _v = RD32(cpu.A[7]); cpu.A[7] += 4; cpu.D[4] = _v; cpu.cycles += 12; move_flags32(_v); }
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
+  F_ffd2_pea_ffd2();
+}
+static void __attribute__((used)) F_ffd2_pea_ffd2(void) {
+  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+  F_ffd4_pea_ffd4();
+}
+static void __attribute__((used)) F_ffd4_pea_ffd4(void) {
+  cpu.cycles += 16; return;  /* v35_cost_20261206 */
   F_ffd6_phase_phase_stoppage();
 }
 static void __attribute__((used)) F_ffd6_phase_phase_stoppage(void) {
@@ -26371,6 +26792,7 @@ static void __attribute__((used)) F_ffd6_phase_phase_stoppage(void) {
   if ((cpu.SR&0x0004)) { cpu.cycles += 10; goto L_ffe0; } cpu.cycles += 8;
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   L_ffe0:;
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.D[0] = (uint32_t)(int32_t)5; cpu.cycles += 4; move_flags32(cpu.D[0]);
   cpu.cycles += 10; F_fb38_rink_exit(); return;
@@ -26380,9 +26802,9 @@ static void __attribute__((used)) F_ffea_phase_phase_start(void) {
   { uint16_t _v = RD16(0xFFC60C); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0xFFFA + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_FFFA = RD32(0xFFFA + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_FFFA);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_FFFA); return; }
   F_10006_phase_start_panel();
 }
 static void __attribute__((used)) F_10006_phase_start_panel(void) {
@@ -26458,6 +26880,7 @@ static void __attribute__((used)) F_1008e_phase_phase_game_over(void) {
   L_100b4:;
   cpu.cycles += 16; return;  /* v35_cost_20261206 */
   L_100b6:;
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.cycles += 10; F_fb2e_phase_game_over_exit(); return;
   F_100be_phase_phase_waste_goalie();
@@ -26473,9 +26896,9 @@ static void __attribute__((used)) F_100be_phase_phase_waste_goalie(void) {
   { uint16_t _v = RD16(0xFFC60C); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0x100E0 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_100E0 = RD32(0x100E0 + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_100E0);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_100E0); return; }
   F_100ec_phase_waste_goalie_wait();
 }
 static void __attribute__((used)) F_100ec_phase_waste_goalie_wait(void) {
@@ -26563,6 +26986,7 @@ static void __attribute__((used)) F_10182_phase_phase_waste_ref(void) {
   pump_loop_tick();
   if ((cpu.SR&0x0001)) { cpu.cycles += 10; goto L_101cc; } cpu.cycles += 8;
   cpu.D[0] = (uint32_t)(int32_t)19; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.cycles += 10; F_fb38_rink_exit(); return;
   L_101cc:;
@@ -26585,6 +27009,7 @@ static void __attribute__((used)) F_101ce_phase_phase_forfeit(void) {
   pump_loop_tick();
   if ((cpu.SR&0x0001)) { cpu.cycles += 10; goto L_1020c; } cpu.cycles += 8;
   cpu.D[0] = (uint32_t)(int32_t)17; cpu.cycles += 4; move_flags32(cpu.D[0]);
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.cycles += 10; F_fb38_rink_exit(); return;
   L_1020c:;
@@ -26595,9 +27020,9 @@ static void __attribute__((used)) F_1020e_phase_phase_banner(void) {
   { uint16_t _v = RD16(0xFFC60C); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _v; cpu.cycles += 12; move_flags16(_v); }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[1] & 0xFFFF, cpu.D[1] & 0xFFFF, &_r); cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0x1021E + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_1021E = RD32(0x1021E + (int32_t)(int16_t)(cpu.D[1] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_1021E);
   { uint16_t _v = cpu.D[1] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[1] = (cpu.D[1] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_1021E); return; }
   F_10226_phase_banner_clear();
 }
 static void __attribute__((used)) F_10226_phase_banner_clear(void) {
@@ -26638,6 +27063,7 @@ static void __attribute__((used)) F_1024a_phase_banner_show(void) {
   pump_loop_tick();
   if ((cpu.SR&0x0005)) { cpu.cycles += 10; goto L_102a4; } cpu.cycles += 8;
   WR16(0xFFC60C, 0); cpu.SR &= ~0x000F; cpu.SR |= 0x0004; cpu.cycles += 16;
+  _snapA7 = cpu.A[7]; _snapM = RD32(cpu.A[7] + 4); _skipPhaseUnwind = 1;
   cpu.A[7] = cpu.A[7] + 0x4; cpu.cycles += 8;
   cpu.D[0] = (uint32_t)(int32_t)5; cpu.cycles += 4; move_flags32(cpu.D[0]);
   cpu.cycles += 10; F_fb38_rink_exit(); return;
@@ -28204,9 +28630,9 @@ static void __attribute__((used)) F_11158_sp_best_other(void) {
 static void __attribute__((used)) F_1121e_player_position_rating(void) {
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
   { uint16_t _r; add_flags16(cpu.D[0] & 0xFFFF, cpu.D[0] & 0xFFFF, &_r); cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.cycles += 4; }
-  { uint32_t _v = RD32(0x1122A + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.A[7] -= 4; WR32(cpu.A[7], _v); cpu.cycles += 26; move_flags32(_v); }
+  { uint32_t _jt_1122A = RD32(0x1122A + (int32_t)(int16_t)(cpu.D[0] & 0xFFFF)); cpu.cycles += 26; move_flags32(_jt_1122A);
   { uint16_t _v = cpu.D[0] & 0xFFFF; uint32_t _lo = (_v >> (2-1)) & 1; uint16_t _r = _v >> 2; cpu.D[0] = (cpu.D[0] & 0xFFFF0000) | _r; cpu.SR &= ~0x001F; if (_lo) cpu.SR |= 0x0011; if (_r == 0) cpu.SR |= 0x0004; cpu.cycles += (6 + 2*2); }
-  cpu.cycles += 16; return;  /* v35_cost_20261206 */
+    cpu.cycles += 16; dispatch(_jt_1122A); return; }
   F_11242_sp_make_change();
 }
 static void __attribute__((used)) F_11242_sp_make_change(void) {
