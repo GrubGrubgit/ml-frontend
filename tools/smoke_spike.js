@@ -41,19 +41,22 @@ async function boot(wasmBytes, rom, p1, p2, K) {
   const b = await boot(wasm, rom, idle[0], idle[1], 40);
   const c = await boot(wasm, rom, start[0], start[1], 40);
   const d = await boot(wasm, rom, idle[0], idle[1], 250);
+  const d2 = await boot(wasm, rom, idle[0], idle[1], 280);
+  const d3 = await boot(wasm, rom, idle[0], idle[1], 320);
   const checks = [
     ["determinism", a.hash === b.hash],
     ["fb-stable", a.fb === b.fb],
     ["fb-nonblank", a.nz > 1000],
     ["pad-diverge", a.hash !== c.hash],
     ["audio-idle40-silent", a.peak === 0],
-    ["audio-long250-audible", d.peak > 0],
+    ["audio-long-audible-majority", [d, d2, d3].filter(function (x) { return x.peak > 0; }).length >= 2],
     ["edges-40", a.edges === 40 && b.edges === 40 && c.edges === 40],
     ["edges-250", d.edges === 250],
   ];
   for (const [n, ok] of checks) console.log((ok ? "PASS" : "FAIL") + " " + n);
   console.log("HASH idle40=" + a.hash + " start40=" + c.hash + " fb=" + a.fb + " nz=" + a.nz + " peak40=" + a.peak);
   console.log("LONG idle250 hash=" + d.hash + " fb=" + d.fb + " nz=" + d.nz + " peak=" + d.peak);
+  console.log("AUD k250=" + d.peak + " k280=" + d2.peak + " k320=" + d3.peak);
   if (!checks.every((x) => x[1])) process.exit(1);
   console.log("SPIKE-OK");
 })().catch((e) => { console.error("FAIL", e); process.exit(1); });

@@ -622,9 +622,7 @@ static int z80_step(void) {
             z80_wr(*ix + d, v);
           } else {
             uint8_t v = z80_rd(*ix + d);
-            if (dst == 4) zsetixreg(ix, 4, v);
-            else if (dst == 5) zsetixreg(ix, 5, v);
-            else zsetreg(dst, v);
+            zsetreg(dst, v);
           }
           return 19;
         }
@@ -638,6 +636,13 @@ static int z80_step(void) {
         else zsetreg(dst, v);
         return ((src == 6 || dst == 6) ? 11 : 8);
       }
+      if (p == 0x34 || p == 0x35) {                        // INC/DEC (IX+d)
+        int8_t d = (int8_t)zfetch();
+        uint8_t v = z80_rd(*ix + d);
+        if (p == 0x34) z_inc8(v, &v); else z_dec8(v, &v);
+        z80_wr(*ix + d, v);
+        return 23;
+      }
       if ((p & 0xC7) == 0x04 || (p & 0xC7) == 0x05) {      // INC/DEC incl IXh/IXl
         uint8_t id = (p >> 3) & 7, v = 0;
         int isinc = ((p & 7) == 4);
@@ -649,13 +654,6 @@ static int z80_step(void) {
         else if (id == 4 || id == 5) zsetixreg(ix, id, v);
         else zsetreg(id, v);
         return (id == 6) ? 11 : 8;
-      }
-      if (p == 0x34 || p == 0x35) {                        // INC/DEC (IX+d)
-        int8_t d = (int8_t)zfetch();
-        uint8_t v = z80_rd(*ix + d);
-        if (p == 0x34) z_inc8(v, &v); else z_dec8(v, &v);
-        z80_wr(*ix + d, v);
-        return 23;
       }
       if ((p & 0xF8) == 0x80 || (p & 0xF8) == 0x88 ||
           (p & 0xF8) == 0x90 || (p & 0xF8) == 0x98 ||
