@@ -67,18 +67,24 @@ export function mountTouch(padBus, parent, opts) {
   const mid = document.createElement("div");
   mid.style.cssText = "display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;flex:none;";
   const right = document.createElement("div");
-  right.style.cssText = "display:flex;gap:10px;align-items:flex-end;pointer-events:none;flex:none;";
+  right.style.cssText = "display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;flex:none;";
+  const xyzRow = document.createElement("div");
+  xyzRow.style.cssText = "display:flex;gap:10px;align-items:flex-end;pointer-events:none;flex:none;";
+  const abcRow = document.createElement("div");
+  abcRow.style.cssText = "display:flex;gap:10px;align-items:flex-end;pointer-events:none;flex:none;";
+  right.appendChild(xyzRow);
+  right.appendChild(abcRow);
   const BTN = "min(" + (17 * tsize) + "vw," + Math.round(74 * tsize) + "px)";
   const els = {};
   const defs = [
-    ["x", "X", ML_X, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", mid],
-    ["y", "Y", ML_Y, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", mid],
-    ["z", "Z", ML_Z, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", mid],
+    ["x", "X", ML_X, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", xyzRow],
+    ["y", "Y", ML_Y, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", xyzRow],
+    ["z", "Z", ML_Z, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", xyzRow],
     ["sel", "M", ML_MODE, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:40px;border-radius:20px;font:bold 12px monospace;", mid],
     ["start", "S", ML_START, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:40px;border-radius:20px;font:bold 12px monospace;", mid],
-    ["c", "C", ML_C, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", right],
-    ["b", "B", ML_B, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", right],
-    ["a", "A", ML_A, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", right]
+    ["c", "C", ML_C, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", abcRow],
+    ["b", "B", ML_B, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", abcRow],
+    ["a", "A", ML_A, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", abcRow]
   ];
   const bits = { up: ML_UP, down: ML_DOWN, left: ML_LEFT, right: ML_RIGHT, sel: ML_MODE, start: ML_START, c: ML_C, b: ML_B, a: ML_A, x: ML_X, y: ML_Y, z: ML_Z };
   for (const d of defs) {
