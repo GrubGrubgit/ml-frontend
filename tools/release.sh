@@ -60,7 +60,7 @@ echo "committed $COMMIT tagged v$VER"
 
 echo "### [release $VER] push main+tag"
 git push origin main
-git push origin "tag v$VER"
+git push origin "v$VER"
 
 echo "### [release $VER] poll CI (Pages + APK) to green"
 END_AT=$(($(date +%s) + 1500))
