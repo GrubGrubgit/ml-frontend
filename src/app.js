@@ -82,7 +82,7 @@ var agent = new AgentPads(dual, host);
 var renderer = createRenderer(canvas);
 var touchCtl = null, kbDetach1 = null, kbDetach2 = null, padDetach = null;
 var pcmPlayer = new PcmPlayer();
-var running = false, paused = false, rafOn = false;
+var running = false, paused = false, rafOn = false, stepping = false, booting = false;
 var replayState = null, replayPaused = false;
 var gxHost = null, gxFrames = 0;
 function core() { return ($("coreSel") && $("coreSel").value) || "recomp"; }
@@ -294,6 +294,8 @@ function loop() {
   if (steps <= 0) return;
   if (steps > 3) { steps = 3; accT = 0; } else accT -= steps / 60;
   (async function () {
+    if (stepping) return;
+    stepping = true;
     try {
       for (var stN = 0; stN < steps; stN++) await frameOnce();
     } catch (e) {
@@ -303,6 +305,8 @@ function loop() {
       running = true; paused = true;
       try { $("pauseBtn").textContent = "Resume"; } catch (e5) {}
       updateStatus();
+    } finally {
+      stepping = false;
     }
   })();
 }
@@ -400,9 +404,10 @@ function wireShell() {
     if (wantGx) {
       if (gxHost && gxFrames > 0) { running = true; kickLoop(); updateStatus(); return; }
     } else {
-      if (host.inst && host.frame() > 0 && !host._fatal) { running = true; kickLoop(); updateStatus(); return; }
+      if (booting) return;
+      if (host.inst && !host._fatal) { running = true; paused = false; kickLoop(); updateStatus(); return; }
     }
-    if (romBytes) { try { await bootGame(romBytes); } catch (eB) { try { shellOnStepErr(eB); } catch (eC) {} try { await shellAutoTrapReport(); } catch (eD) {} } return; }
+    if (romBytes) { booting = true; try { await bootGame(romBytes); } catch (eB) { try { shellOnStepErr(eB); } catch (eC) {} try { await shellAutoTrapReport(); } catch (eD) {} } finally { booting = false; } return; }
     var lp = await loadPack(game()).catch(function () { return null; });
     if (lp && lp.pack) { await bootPackBytes(new Uint8Array(lp.pack)); return; }
     try { $("romInput").click(); } catch (e) {}
