@@ -30,14 +30,18 @@ const check = (n, ok, info) => { console.log((ok ? "PASS" : "FAIL") + " " + n + 
   const m = d.masks();
   check("dual-ports", m[0] === ML_START && m[1] === ML_A, JSON.stringify(m));
 }
-// t0t1 encoding matches replay add_btn convention
+// t0t1 encoding matches replay add_btn convention AND BlastEm io.c
+// button_defs (U/D asserted in BOTH TH phases - the game reads U/D
+// solely from TH1, so t1 must carry bits 0/1 or U/D die in the browser).
 {
   const t = mlToT0T1(ML_UP | ML_DOWN | ML_A | ML_START);
   const u = mlToT0T1(ML_LEFT | ML_RIGHT | ML_B | ML_C);
-  check("t0t1-p1", t[0] === 0x33 && t[1] === 0, JSON.stringify(t));
+  check("t0t1-p1", t[0] === 0x33 && t[1] === 0x03, JSON.stringify(t));
   check("t0t1-p2", u[0] === 0 && u[1] === 0x3C, JSON.stringify(u));
   check("t0t1-start", JSON.stringify(mlToT0T1(ML_START)) === "[32,0]");
-  check("t0t1-mask", JSON.stringify(mlToT0T1(4095)) === "[51,60]");
+  check("t0t1-mask", JSON.stringify(mlToT0T1(4095)) === "[51,63]");
+  check("t0t1-up", JSON.stringify(mlToT0T1(ML_UP)) === "[1,1]");
+  check("t0t1-down", JSON.stringify(mlToT0T1(ML_DOWN)) === "[2,2]");
 }
 // keymap clean
 {
