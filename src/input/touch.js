@@ -1,10 +1,12 @@
 // src/input/touch.js -- P1-first touch pad (both orientations, multitouch).
 // Forked from BM touch (fused 3x3 cross, thumb-roll via elementFromPoint,
 // per-pointerId tracking, .pressed highlight, trusted-gesture vibrate).
-// Genesis bits: cross = U/D/L/R, round A/B/C + STA (start) + SEL (mode).
+// Genesis bits: cross = U/D/L/R, round A/B/C + STA (start).
+// X/Y/Z/Mode omitted: hockey + football are 3-button games and never read
+// the extended TH-dance bits, so the pills were dead weight.
 // Mounts on P1 by default; usable while P2 is on BT/keyboard. ASCII labels
 // (no glyph escapes) keep the file bridge-safe.
-import { ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START, ML_X, ML_Y, ML_Z, ML_MODE } from "./bus.js";
+import { ML_UP, ML_DOWN, ML_LEFT, ML_RIGHT, ML_A, ML_B, ML_C, ML_START } from "./bus.js";
 export function mountTouch(padBus, parent, opts) {
   opts = opts || {};
   var tsize = Number(opts.size);
@@ -68,25 +70,18 @@ export function mountTouch(padBus, parent, opts) {
   mid.style.cssText = "display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;flex:none;";
   const right = document.createElement("div");
   right.style.cssText = "display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;flex:none;";
-  const xyzRow = document.createElement("div");
-  xyzRow.style.cssText = "display:flex;gap:10px;align-items:flex-end;pointer-events:none;flex:none;";
   const abcRow = document.createElement("div");
   abcRow.style.cssText = "display:flex;gap:10px;align-items:flex-end;pointer-events:none;flex:none;";
-  right.appendChild(xyzRow);
   right.appendChild(abcRow);
   const BTN = "min(" + (17 * tsize) + "vw," + Math.round(74 * tsize) + "px)";
   const els = {};
   const defs = [
-    ["x", "X", ML_X, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", xyzRow],
-    ["y", "Y", ML_Y, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", xyzRow],
-    ["z", "Z", ML_Z, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:34px;border-radius:17px;font:bold 12px monospace;", xyzRow],
-    ["sel", "M", ML_MODE, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:40px;border-radius:20px;font:bold 12px monospace;", mid],
     ["start", "S", ML_START, "width:min(" + (13 * tsize) + "vw," + Math.round(54 * tsize) + "px);height:40px;border-radius:20px;font:bold 12px monospace;", mid],
     ["c", "C", ML_C, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", abcRow],
     ["b", "B", ML_B, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", abcRow],
     ["a", "A", ML_A, "width:" + BTN + ";height:" + BTN + ";border-radius:50%;font:bold 22px monospace;", abcRow]
   ];
-  const bits = { up: ML_UP, down: ML_DOWN, left: ML_LEFT, right: ML_RIGHT, sel: ML_MODE, start: ML_START, c: ML_C, b: ML_B, a: ML_A, x: ML_X, y: ML_Y, z: ML_Z };
+  const bits = { up: ML_UP, down: ML_DOWN, left: ML_LEFT, right: ML_RIGHT, start: ML_START, c: ML_C, b: ML_B, a: ML_A };
   for (const d of defs) {
     const el = mkBtn(d[0], d[1], d[2], d[3]);
     el.setAttribute("data-btn", d[0]);
