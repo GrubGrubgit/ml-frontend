@@ -111,10 +111,10 @@ echo "apk    file: $APK_SHA"
 echo "cross-surface wasm IDENTICAL (Pages == APK)"
 
 echo "### [release $VER] manifest + ledger"
-python3 - "$VER" "$COMMIT" "$PAGES_WASM_SHA" "$PAGES_WASM_SIZE" "$APK_SHA" <<'PYEOF'
+python3 - "$VER" "$NOTE" "$COMMIT" "$PAGES_WASM_SHA" "$PAGES_WASM_SIZE" "$APK_SHA" <<'PYEOF'
 import sys, json, time, pathlib
-ver, commit, wsha, wsize, asha = sys.argv[1:6]
-m = {"version": ver, "git": commit, "tag": "v" + ver,
+ver, note, commit, wsha, wsize, asha = sys.argv[1:7]
+m = {"version": ver, "git": commit, "tag": "v" + ver, "note": note,
      "ci_wasm_sha256": wsha, "ci_wasm_size": int(wsize), "apk_sha256": asha,
      "pages_base": "https://grubgrubgit.github.io/ml-frontend",
      "device_wasm_sha256": "TOOLCHAIN-DIFFERS-FROM-CI-BY-DESIGN",
