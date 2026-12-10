@@ -32,6 +32,7 @@ typedef struct {
   uint8_t IFF1, IFF2, IM;
   uint8_t reset_held;   // A11200 asserted (1) / released (0)
   uint8_t bus_held;     // A11100 requested (1) / released (0)
+  uint16_t z80_bank;    // 9-bit 68K bank reg (Z80 $6000-$60FF writes shift LSB in)
   uint8_t started;      // set on first reset release
   uint8_t trapped;
   uint16_t trap_pc;
@@ -67,21 +68,24 @@ static inline uint8_t zH(void) { return Z80.HL >> 8; }
 static inline uint8_t zL(void) { return Z80.HL & 0xFF; }
 
 // ---- memory ----
+static inline uint8_t z80_banked_rd(uint32_t a);
+static inline void z80_banked_wr(uint32_t a, uint8_t v);
+static unsigned long z80_bank_romhi = 0;  // coverage: banked ROM reads >=2MB
 static inline uint8_t z80_rd(uint16_t a) {
   if (a < 0x4000) return pump_z80[a & 0x1FFF];
   if (a < 0x4004) return 0;          // YM status: ready, timers expired
   if (a < 0x6000) return 0xFF;        // open bus
   if (a < 0x8000) return 0;          // bank register area (write-only)
-  Z80.trapped = 1; Z80.trap_pc = Z80.PC; Z80.trap_op = 0xF1; Z80.trap_ex = a >> 8;
-  return 0xFF;                       // banked 68K area: unexpected
+  return z80_banked_rd(((uint32_t)Z80.z80_bank << 15) | (a & 0x7FFFu));  // 68K bank window
 }
 static inline int64_t syn_z80_mclk(void){ return Z80.last_mclk + (int64_t)(Z80.cycles - Z80.sync_cycles) * 15L; }  // Z80 cycle = 15 mclk
 static inline void z80_wr(uint16_t a, uint8_t v) {
   if (a < 0x4000) { pump_z80[a & 0x1FFF] = v; return; }
   if (a < 0x4004) { Z80.ym_writes++; pump_cnt_ym++; syn_ymz80((uint64_t)syn_z80_mclk(), a, v); return; }  // YM: synth
   if ((a & 0xFFF8u) == 0x7F10u) { syn_psg_wr((uint64_t)syn_z80_mclk(), v); return; }  // PSG (fork 0x7F10-0x7F17)
-  if (a < 0x8000) return;            // bank register: ignore
-  Z80.trapped = 1; Z80.trap_pc = Z80.PC; Z80.trap_op = 0xF2; Z80.trap_ex = v;
+  if (a >= 0x6000u && a < 0x6100u) { Z80.z80_bank = (uint16_t)((Z80.z80_bank >> 1 | ((uint16_t)(v & 1u) << 8)) & 0x1FFu); return; }  // bank reg: shift LSB in (fork genesis.c)
+  if (a < 0x8000) return;            // YM mirrors / open bus / PSG mirrors: ignore
+  z80_banked_wr(((uint32_t)Z80.z80_bank << 15) | (a & 0x7FFFu), v); return;  // 68K bank window
 }
 static inline uint8_t zfetch(void) {
   uint8_t v = z80_rd(Z80.PC);
@@ -721,6 +725,7 @@ static void z80_reset_regs(void) {
   Z80.IX = 0; Z80.IY = 0; Z80.SP = 0; Z80.PC = 0;
   Z80.R = 0; Z80.I = 0; Z80.IFF1 = 0; Z80.IFF2 = 0; Z80.IM = 0;
   Z80.trapped = 0;
+  Z80.z80_bank = 0;
   Z80.sync_cycles = 0;
   syn_init();  // sound reset rides Z80 reset
 }

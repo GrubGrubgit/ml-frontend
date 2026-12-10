@@ -624,6 +624,25 @@ static inline void WR8(uint32_t a,uint8_t v){ uint32_t x=a&0xFFFFFF; pump_advanc
  } }
 static inline void WR16(uint32_t a,uint16_t v){ uint32_t x=a&0xFFFFFF; pump_advance(); if(pump_enabled&&x>=0xA00000&&x<0xFF0000){ pump_wr16(x,v); return; } WR8(a,v>>8); WR8(a+1,v&0xFF); }
 static inline void WR32(uint32_t a,uint32_t v){ WR16(a,v>>16); WR16(a+2,v&0xFFFF); }
+// ---- Z80 68K bank window (Genesis HW, fork-faithful addresses):
+// Z80 $8000-$FFFF -> 68K (bank<<15)|(a&$7FFF). No pump/refresh calls here
+// (banked path runs inside z80_catchup) - direct storage + pure readers.
+static inline uint8_t z80_banked_rd(uint32_t a){
+  if(a >= 0xE00000u) return MEM[0xFF0000u + (a & 0xFFFFu)];      // work RAM mirror
+  if(a >= 0xC00000u){ Z80.trapped = 1; Z80.trap_pc = Z80.PC; Z80.trap_op = 0xF3; Z80.trap_ex = (uint8_t)(a >> 16); return 0xFF; }  // VDP via bank: unexpected
+  if(a >= 0xA10000u && a <= 0xA10001u) return 0x80;              // version reg (fork)
+  if(a >= 0xA04000u && a < 0xA04004u) return syn_ym_status((uint64_t)syn_z80_mclk());  // YM status
+  if(a >= 0xA00000u && a < 0xA02000u) return pump_z80[a & 0x1FFFu];  // own RAM via window
+  if(a >= 0xA00000u){ Z80.trapped = 1; Z80.trap_pc = Z80.PC; Z80.trap_op = 0xF3; Z80.trap_ex = (uint8_t)(a >> 16); return 0xFF; }  // rest of IO: unexpected
+  if(a < 0x400000u){ if(a >= 0x200000u) z80_bank_romhi++; return MEM[a & 0x1FFFFFu]; }  // cart (2MB mask; counter tells if mirror needed)
+  Z80.trapped = 1; Z80.trap_pc = Z80.PC; Z80.trap_op = 0xF3; Z80.trap_ex = (uint8_t)(a >> 16); return 0xFF;
+}
+static inline void z80_banked_wr(uint32_t a, uint8_t v){
+  if(a >= 0xE00000u){ MEM[0xFF0000u + (a & 0xFFFFu)] = v; return; }  // work RAM mirror
+  if(a < 0x400000u) return;                          // cart ROM: HW ignores
+  if(a >= 0xA00000u && a < 0xA02000u){ pump_z80[a & 0x1FFFu] = v; return; }  // own RAM via window
+  Z80.trapped = 1; Z80.trap_pc = Z80.PC; Z80.trap_op = 0xF4; Z80.trap_ex = v;  // VDP/IO via bank: unexpected
+}
 // MOVE semantics (HW): V=0 C=0, X preserved, N/Z by result. Matches interp set_f(86,0)+set_f(67,0)+set_nz.
 static inline void move_flags16(uint16_t r){ cpu.SR &= ~0x0003; if(r==0) cpu.SR|=0x0004; else cpu.SR&=~0x0004; if(r&0x8000) cpu.SR|=0x0008; else cpu.SR&=~0x0008; }
 static inline void move_flags8(uint8_t r){ cpu.SR &= ~0x000F; if(r==0) cpu.SR|=0x0004; else cpu.SR&=~0x0004; if(r&0x80) cpu.SR|=0x0008; else cpu.SR&=~0x0008; }

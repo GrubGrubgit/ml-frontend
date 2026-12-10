@@ -24,7 +24,7 @@ import { openEnhancements } from "./ui/enhance.js";
 import { PcmPlayer } from "./audio/pcm.js";
 import { gameDef } from "./games.js";
 import { normalizeRom } from "./rom/loader.js";
-var APP_VERSION = "0.2.11";
+var APP_VERSION = "0.2.12";
 function $(id) { return document.getElementById(id); }
 var statusEl = $("statusEl"), shellEl = $("shellStatus"), logEl = $("logEl");
 var canvas = $("gameCanvas");
